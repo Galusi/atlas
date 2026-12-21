@@ -1,0 +1,230 @@
+{
+  "nodes": [
+    {
+      "id": "g010000000000001",
+      "type": "group",
+      "x": -820,
+      "y": -520,
+      "width": 740,
+      "height": 440,
+      "label": "01 机器学习 (Machine Learning)",
+      "color": "5"
+    },
+    {
+      "id": "g020000000000002",
+      "type": "group",
+      "x": 80,
+      "y": -520,
+      "width": 740,
+      "height": 440,
+      "label": "02 大数据分析与统计建模 (Data Analytics)",
+      "color": "4"
+    },
+    {
+      "id": "g030000000000003",
+      "type": "group",
+      "x": -820,
+      "y": 40,
+      "width": 740,
+      "height": 440,
+      "label": "03 工业视觉与缺陷检测 (Industrial Vision)",
+      "color": "2"
+    },
+    {
+      "id": "g040000000000004",
+      "type": "group",
+      "x": 80,
+      "y": 40,
+      "width": 740,
+      "height": 440,
+      "label": "04 动力电池与锂电工程 (Lithium-Ion Battery)",
+      "color": "6"
+    },
+    {
+      "id": "n010000000000001",
+      "type": "file",
+      "x": -780,
+      "y": -470,
+      "width": 310,
+      "height": 150,
+      "file": "01-机器学习/index.md",
+      "color": "5"
+    },
+    {
+      "id": "n010000000000002",
+      "type": "file",
+      "x": -430,
+      "y": -470,
+      "width": 310,
+      "height": 150,
+      "file": "01-机器学习/XGBoost与GBDT树模型.md"
+    },
+    {
+      "id": "n010000000000003",
+      "type": "file",
+      "x": -780,
+      "y": -280,
+      "width": 310,
+      "height": 150,
+      "file": "01-机器学习/聚类与降维分析.md"
+    },
+    {
+      "id": "n010000000000004",
+      "type": "file",
+      "x": -430,
+      "y": -280,
+      "width": 310,
+      "height": 150,
+      "file": "01-机器学习/SHAP与贝叶斯优化.md"
+    },
+    {
+      "id": "n020000000000001",
+      "type": "file",
+      "x": 120,
+      "y": -470,
+      "width": 310,
+      "height": 150,
+      "file": "02-大数据分析/index.md",
+      "color": "4"
+    },
+    {
+      "id": "n020000000000002",
+      "type": "file",
+      "x": 470,
+      "y": -470,
+      "width": 310,
+      "height": 150,
+      "file": "02-大数据分析/单因子关联与统计检验.md"
+    },
+    {
+      "id": "n020000000000003",
+      "type": "file",
+      "x": 120,
+      "y": -280,
+      "width": 310,
+      "height": 150,
+      "file": "02-大数据分析/多因子耦合与试验设计DOE.md"
+    },
+    {
+      "id": "n020000000000004",
+      "type": "file",
+      "x": 470,
+      "y": -280,
+      "width": 310,
+      "height": 150,
+      "file": "02-大数据分析/现代Python数据分析栈.md"
+    },
+    {
+      "id": "n030000000000001",
+      "type": "file",
+      "x": -780,
+      "y": 90,
+      "width": 310,
+      "height": 150,
+      "file": "03-工业视觉与缺陷检测/index.md",
+      "color": "2"
+    },
+    {
+      "id": "n030000000000002",
+      "type": "file",
+      "x": -430,
+      "y": 90,
+      "width": 310,
+      "height": 150,
+      "file": "03-工业视觉与缺陷检测/Anomalib与无监督异常检测.md"
+    },
+    {
+      "id": "n030000000000003",
+      "type": "file",
+      "x": -780,
+      "y": 280,
+      "width": 310,
+      "height": 150,
+      "file": "03-工业视觉与缺陷检测/YOLO与分割量化管线.md"
+    },
+    {
+      "id": "n030000000000004",
+      "type": "file",
+      "x": -430,
+      "y": 280,
+      "width": 310,
+      "height": 150,
+      "file": "03-工业视觉与缺陷检测/产线过杀漏检与边缘部署.md"
+    },
+    {
+      "id": "n040000000000001",
+      "type": "file",
+      "x": 120,
+      "y": 90,
+      "width": 310,
+      "height": 150,
+      "file": "04-动力电池与锂电工程/index.md",
+      "color": "6"
+    },
+    {
+      "id": "n040000000000002",
+      "type": "file",
+      "x": 470,
+      "y": 90,
+      "width": 310,
+      "height": 150,
+      "file": "04-动力电池与锂电工程/电芯设计与核心工艺参数.md"
+    },
+    {
+      "id": "n040000000000003",
+      "type": "file",
+      "x": 120,
+      "y": 280,
+      "width": 310,
+      "height": 150,
+      "file": "04-动力电池与锂电工程/电化学表征与老化诊断.md"
+    },
+    {
+      "id": "n040000000000004",
+      "type": "file",
+      "x": 470,
+      "y": 280,
+      "width": 310,
+      "height": 150,
+      "file": "04-动力电池与锂电工程/PyBaMM与机理数据融合建模.md"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e000000000000001",
+      "fromNode": "g020000000000002",
+      "fromSide": "left",
+      "toNode": "g010000000000001",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "label": "特征筛选与DOE样本"
+    },
+    {
+      "id": "e000000000000002",
+      "fromNode": "g040000000000004",
+      "fromSide": "top",
+      "toNode": "g020000000000002",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "设计参数与性能数据"
+    },
+    {
+      "id": "e000000000000003",
+      "fromNode": "g040000000000004",
+      "fromSide": "left",
+      "toNode": "g030000000000003",
+      "toSide": "right",
+      "toEnd": "arrow",
+      "label": "极片图像缺陷检测与量化"
+    },
+    {
+      "id": "e000000000000004",
+      "fromNode": "g030000000000003",
+      "fromSide": "top",
+      "toNode": "g010000000000001",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "缺陷特征汇入性能建模"
+    }
+  ]
+}

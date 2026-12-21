@@ -1,0 +1,80 @@
+filters:
+  and:
+    - 'file.ext == "md"'
+    - 'domain != null'
+
+properties:
+  note.domain:
+    displayName: "学科 (Domain)"
+  note.branch:
+    displayName: "知识分支 (Branch)"
+  note.role:
+    displayName: "核心作用 (Role)"
+  note.alternatives:
+    displayName: "同类/互补 (Alternatives)"
+
+views:
+  - type: table
+    name: "全部知识卡片（按学科分组）"
+    groupBy:
+      property: note.domain
+      direction: ASC
+    sort:
+      - property: note.branch
+        direction: ASC
+      - property: file.name
+        direction: ASC
+    order:
+      - file.name
+      - domain
+      - branch
+      - role
+      - alternatives
+
+  - type: table
+    name: "01 机器学习"
+    filters: 'domain == "机器学习"'
+    sort:
+      - property: note.branch
+        direction: ASC
+    order:
+      - file.name
+      - branch
+      - role
+      - alternatives
+
+  - type: table
+    name: "02 大数据分析"
+    filters: 'domain == "大数据分析"'
+    sort:
+      - property: note.branch
+        direction: ASC
+    order:
+      - file.name
+      - branch
+      - role
+      - alternatives
+
+  - type: table
+    name: "03 工业视觉与缺陷检测"
+    filters: 'domain == "工业视觉与缺陷检测"'
+    sort:
+      - property: note.branch
+        direction: ASC
+    order:
+      - file.name
+      - branch
+      - role
+      - alternatives
+
+  - type: table
+    name: "04 动力电池与锂电工程"
+    filters: 'domain == "动力电池与锂电工程"'
+    sort:
+      - property: note.branch
+        direction: ASC
+    order:
+      - file.name
+      - branch
+      - role
+      - alternatives
