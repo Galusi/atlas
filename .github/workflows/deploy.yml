@@ -1,4 +1,4 @@
-name: Deploy Knowledge Atlas to GitHub Pages
+name: Deploy ALUSI ATLAS to GitHub Pages
 
 on:
   push:
@@ -20,8 +20,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -31,16 +29,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Quartz plugins
-        run: npx quartz plugin install
-
-      - name: Build Quartz site
-        run: npx quartz build
+      - name: Build ALUSI ATLAS
+        run: node scripts/build-atlas.mjs
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: public
+          path: dist
 
   deploy:
     needs: build

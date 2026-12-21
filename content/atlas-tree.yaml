@@ -1,0 +1,226 @@
+title: Alusi 知识图谱
+subtitle: 机器学习 · 大数据分析 · 工业视觉 · 动力电池
+domains:
+  - id: ml
+    code: "01"
+    name: 机器学习
+    en: Machine Learning
+    color: "#2563eb"
+    folder: "01-机器学习"
+    summary: 从表格预测、无监督分群到可解释归因、贝叶斯寻优与物理信息建模的完整方法体系。
+    children:
+      - id: ml-sup
+        name: 监督学习
+        role: 利用带标签的历史输入输出数据建立预测与分类映射
+        children:
+          - id: ml-gbdt
+            name: XGBoost / GBDT 树模型
+            role: 工业表格数据回归与分类默认最强基线，抗缺失值与非线性交互
+            note: "01-机器学习/XGBoost与GBDT树模型.md"
+            alternatives: [LightGBM, CatBoost, Random Forest, TabNet]
+          - id: ml-linear
+            name: 线性回归 / Ridge / Lasso
+            role: 高可解释性线性基准模型，L1 正则兼具稀疏特征筛选能力
+            alternatives: [PLS 偏最小二乘, ElasticNet, SVM]
+          - id: ml-dl
+            name: 深度神经网络（MLP / ResNet / Transformer）
+            role: 擅长图像、波形曲线与多模态高维表征端到端学习
+            alternatives: [TabNet, 1D-CNN, PyTorch Lightning]
+      - id: ml-unsup
+        name: 无监督学习
+        role: 无人工标签时发现方案簇群、压缩高维特征并筛查离群样本
+        children:
+          - id: ml-cluster
+            name: 聚类与降维分析
+            role: K-Means / HDBSCAN 自动分群，PCA / UMAP 压缩可视化高维方案
+            note: "01-机器学习/聚类与降维分析.md"
+            alternatives: [K-Means, HDBSCAN, GMM, UMAP]
+          - id: ml-anom
+            name: 表格异常检测（Isolation Forest / OCSVM）
+            role: 从大批量工艺或测试记录中自动揪出异常批次与测量坏点
+            alternatives: [LOF, Autoencoder, SPC 控制图]
+      - id: ml-xai
+        name: 优化与可解释性
+        role: 把黑盒模型转化为定量因子归因、稳健验证与少轮次自动寻优引擎
+        children:
+          - id: ml-shap-bo
+            name: SHAP 与贝叶斯优化
+            role: 拆解单因子/多因子交互贡献，并用 Optuna / BoTorch 高效寻参
+            note: "01-机器学习/SHAP与贝叶斯优化.md"
+            alternatives: [Optuna, BoTorch, Permutation Importance, PDP/ICE]
+          - id: ml-val
+            name: 验证防泄漏与不平衡处理
+            role: GroupKFold 按批次切分防泄漏，配合 Focal Loss 与阈值标定
+            alternatives: [StratifiedGroupKFold, TimeSeriesSplit, SMOTE]
+      - id: ml-sciml
+        name: 科学计算 ML（SciML）
+        role: 将偏微分方程与物理守恒约束融入数据建模，增强小样本外推能力
+        children:
+          - id: ml-pinn
+            name: 物理信息网络（PhysicsNeMo / DeepXDE）
+            role: 把控制方程与边界条件写入损失函数，实现机理+数据双驱动
+            alternatives: [NVIDIA PhysicsNeMo, DeepXDE, FNO 神经算子]
+          - id: ml-surrogate
+            name: 高斯过程代理模型（GPR）
+            role: 小样本下同时输出均值预测与置信方差，是贝叶斯优化的核心底座
+            alternatives: [Kriging, GPyTorch, BoTorch]
+
+  - id: da
+    code: "02"
+    name: 大数据分析与统计建模
+    en: Data Analytics & DOE
+    color: "#059669"
+    folder: "02-大数据分析"
+    summary: 覆盖现代列式数据处理、单因子显著性检验、多因子耦合 DOE 与制造质量统计 SPC。
+    children:
+      - id: da-etl
+        name: 数据处理与特征工程
+        role: 将原始实验与产线日志高效洗成干净特征宽表
+        children:
+          - id: da-stack
+            name: 现代 Python 分析栈与 SPC
+            role: Pandas / Polars / DuckDB 极速清洗聚合，配合 SPC/CPK 过程能力监控
+            note: "02-大数据分析/现代Python数据分析栈.md"
+            alternatives: [Polars, DuckDB, Pandas, Plotly]
+          - id: da-feat
+            name: 特征清洗与交叉构造
+            role: 缺失/离群值稳健处理、量纲标准化、物理比值与时序曲线特征提取
+            alternatives: [RobustScaler, tsfresh, Featuretools]
+      - id: da-uni
+        name: 探索与单因子分析
+        role: 快速筛查单个变量与目标性能的线性/非线性统计关联
+        children:
+          - id: da-univariate
+            name: 单因子关联与统计检验
+            role: Pearson / Spearman / 互信息 + t 检验 / ANOVA 区分真实效应与噪声
+            note: "02-大数据分析/单因子关联与统计检验.md"
+            alternatives: [Spearman, Mutual Information, Welch t-test, ANOVA]
+          - id: da-viz
+            name: 统计可视化（Plotly / Seaborn）
+            role: 交互式分布对比、箱线图/小提琴图与相关性热力图诊断
+            alternatives: [Plotly, Seaborn, Altair]
+      - id: da-multi
+        name: 多因子耦合与 DOE
+        role: 定量剖析多参数交互作用并用最少实验覆盖高维设计空间
+        children:
+          - id: da-doe
+            name: 多因子耦合与试验设计 DOE
+            role: 正交试验 / LHS / 响应面 RSM / Sobol 全局敏感性与 PLS 建模
+            note: "02-大数据分析/多因子耦合与试验设计DOE.md"
+            alternatives: [响应面 RSM, 拉丁超立方 LHS, Sobol SALib, PLS]
+          - id: da-causal
+            name: 混杂控制与因果推断入门
+            role: 从历史观测数据中区分相关与因果，避免混杂因子误导工艺决策
+            alternatives: [DoWhy, EconML, DAG 因果图]
+
+  - id: cv
+    code: "03"
+    name: 工业视觉与缺陷检测
+    en: Industrial Vision
+    color: "#d97706"
+    folder: "03-工业视觉与缺陷检测"
+    summary: 从打光成像与传统 CV、像素级缺陷面积量化，到无监督异常检测与低过杀产线部署。
+    children:
+      - id: cv-classic
+        name: 成像与传统 CV
+        role: 稳定光学成像条件并用低算力规则完成定位、裁剪与预处理
+        children:
+          - id: cv-opencv
+            name: OpenCV / 光学成像预处理
+            role: 打光选型、ROI 定位、滤波去噪、阈值分割与形态学轮廓测量
+            alternatives: [OpenCV, Halcon, scikit-image]
+      - id: cv-sup
+        name: 有监督检测与分割量化
+        role: 精准定位已知缺陷类别并输出像素级掩码与物理面积严重度
+        children:
+          - id: cv-yolo-seg
+            name: YOLO 与像素级分割量化管线
+            role: YOLOv8-11 / U-Net / SAM 结合 SAHI 切片与 Supervision 做微小缺陷面积量化
+            note: "03-工业视觉与缺陷检测/YOLO与分割量化管线.md"
+            alternatives: [YOLOv11, RT-DETR, Mask2Former, Roboflow Supervision]
+          - id: cv-sam
+            name: SAM / SAM2 半自动标注提效
+            role: 交互式点击一键生成像素级缺陷掩码，大幅降低高精度分割标注成本
+            alternatives: [Label Studio, CVAT, GroundingDINO]
+      - id: cv-unsup
+        name: 无监督与少样本异常检测
+        role: 仅依赖正常良品图像训练，应对罕见缺陷与未知新形态瑕疵
+        children:
+          - id: cv-anomalib
+            name: Anomalib 与无监督异常检测
+            role: PatchCore / EfficientAd 输出像素热力图，原生支持 OpenVINO 产线导出
+            note: "03-工业视觉与缺陷检测/Anomalib与无监督异常检测.md"
+            alternatives: [PatchCore, EfficientAd, FastFlow, AdaptCLIP]
+      - id: cv-deploy
+        name: 产线评估与边缘部署
+        role: 攻克高误报卡点并完成工业相机产线的毫秒级推理加速
+        children:
+          - id: cv-edge
+            name: 产线过杀漏检权衡与边缘部署
+            role: 清洗脏标注 + 难负样本挖掘压低过杀率，导出 ONNX / TensorRT / OpenVINO
+            note: "03-工业视觉与缺陷检测/产线过杀漏检与边缘部署.md"
+            alternatives: [ONNX Runtime, TensorRT, OpenVINO, INT8 量化]
+
+  - id: battery
+    code: "04"
+    name: 动力电池与锂电工程
+    en: Lithium-Ion Battery
+    color: "#7c3aed"
+    folder: "04-动力电池与锂电工程"
+    summary: 涵盖电化学机理、通用电芯设计参数、极片制造工艺、无损老化诊断与 PyBaMM 融合仿真。
+    children:
+      - id: bat-chem
+        name: 电化学基础与材料体系
+        role: 理解正负极/电解液/隔膜体系与嵌脱锂、SEI、极化及析锂机理
+        children:
+          - id: bat-materials
+            name: 四大主材与核心副反应机理
+            role: LFP/NCM、石墨/硅碳体系权衡，以及欧姆/电化学/浓差极化与析锂边界
+            alternatives: [LFP, 高镍 NCM, 硅碳负极, 固态电解质]
+      - id: bat-design
+        name: 电芯设计与极片工艺
+        role: 建立结构设计变量、前段极片制造缺陷与电芯性能之间的物理语义
+        children:
+          - id: bat-params
+            name: 电芯设计与核心工艺参数
+            role: N/P 比、面密度、压实密度与孔隙率权衡，及前段极片典型表面缺陷
+            note: "04-动力电池与锂电工程/电芯设计与核心工艺参数.md"
+            alternatives: [卷绕工艺, 叠片工艺, 涂布与辊压]
+      - id: bat-diag
+        name: 性能表征与老化诊断
+        role: 从电化学曲线无损拆解内阻增长来源与容量衰减模式
+        children:
+          - id: bat-eis
+            name: 电化学表征与老化诊断
+            role: 通过 dQ/dV、EIS 阻抗谱与 HPPC 区分 LLI、LAM 与内阻增长
+            note: "04-动力电池与锂电工程/电化学表征与老化诊断.md"
+            alternatives: [dQ/dV, EIS 阻抗谱, HPPC, 弛豫电压分析]
+      - id: bat-sim
+        name: 物理仿真与数据融合
+        role: 结合开源电化学偏微分方程模型与机器学习代理提升研发效率
+        children:
+          - id: bat-pybamm
+            name: PyBaMM 与机理数据融合建模
+            role: Python 求解 SPM/DFN/EIS 模型，并与代理模型/残差学习/PINN 融合
+            note: "04-动力电池与锂电工程/PyBaMM与机理数据融合建模.md"
+            alternatives: [COMSOL, PhysicsNeMo, DeepXDE, GPR 代理]
+
+crossLinks:
+  - from: bat-params
+    to: da-doe
+    label: "设计参数强耦合 → 多因子 DOE 与 PLS 拆解"
+  - from: bat-params
+    to: cv-yolo-seg
+    label: "极片表面缺陷 → 分割掩码与面积量化"
+  - from: cv-yolo-seg
+    to: da-univariate
+    label: "缺陷面积特征 → 单因子与性能关联分析"
+  - from: bat-eis
+    to: ml-gbdt
+    label: "dQ/dV & EIS 物理特征 → SOH/RUL 树模型预测"
+  - from: bat-pybamm
+    to: ml-pinn
+    label: "DFN 电化学机理 → PINN 与代理模型融合"
+  - from: da-doe
+    to: ml-shap-bo
+    label: "DOE 采样与耦合挖掘 → SHAP 交互与贝叶斯寻优"

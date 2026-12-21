@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALUSI ATLAS · 结构化知识图谱</title>
+  <meta name="description" content="机器学习 · 大数据分析 · 工业视觉 · 动力电池 — 交互式学科知识树与复盘工作台" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Architectural Glass Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" class="brand" id="btnHome" title="返回全景总览">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="5" cy="12" r="2.5"></circle>
+              <circle cx="19" cy="6" r="2.5"></circle>
+              <circle cx="19" cy="18" r="2.5"></circle>
+              <path d="M7.5 12h4.5c2 0 2.5-6 4.5-6"></path>
+              <path d="M7.5 12h4.5c2 0 2.5 6 4.5 6"></path>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>ALUSI ATLAS</strong>
+            <small>知识图谱</small>
+          </span>
+        </button>
+
+        <nav class="domain-tabs" id="domainTabs" aria-label="学科导航"></nav>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="search-trigger" id="btnSearchOpen" title="全局搜索节点 (⌘K / /)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span>定位知识 / 工具…</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <div class="segmented" role="group" aria-label="视图切换">
+          <button type="button" class="seg-btn active" data-view="tree" id="btnViewTree">交互图谱</button>
+          <button type="button" class="seg-btn" data-view="table" id="btnViewTable">知识总表</button>
+        </div>
+
+        <button type="button" class="icon-btn" id="btnTheme" title="切换浅色 / 暗色主题" aria-label="切换主题">
+          <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <a class="ext-pill" href="https://galusi.github.io/" target="_blank" rel="noopener noreferrer" title="返回 ALUSI LAB">
+          ALUSI LAB ↗
+        </a>
+      </div>
+    </header>
+
+    <!-- Main Stage -->
+    <main class="stage">
+      <!-- Overview Bento View -->
+      <section class="overview-view" id="overviewView" hidden></section>
+
+      <!-- Interactive SVG Tree Viewport -->
+      <section class="tree-view" id="treeView" hidden>
+        <div class="tree-banner" id="treeBanner"></div>
+        <div class="canvas-stage" id="canvasStage">
+          <svg id="treeSvg" class="tree-svg" xmlns="http://www.w3.org/2000/svg">
+            <g id="treeViewport"></g>
+          </svg>
+        </div>
+
+        <!-- Floating Canvas Controls HUD -->
+        <div class="canvas-hud">
+          <button type="button" class="hud-btn" id="btnZoomOut" title="缩小">−</button>
+          <span class="hud-zoom" id="zoomLabel">100%</span>
+          <button type="button" class="hud-btn" id="btnZoomIn" title="放大">+</button>
+          <span class="hud-sep"></span>
+          <button type="button" class="hud-btn hud-text" id="btnFit" title="居中适配画布">适配居中</button>
+          <button type="button" class="hud-btn hud-text" id="btnExpandAll" title="展开全部分支">全部展开</button>
+          <button type="button" class="hud-btn hud-text" id="btnCollapseBranches" title="收起到一级分支">收起叶子</button>
+        </div>
+
+        <div class="canvas-legend">
+          <span><i class="dot dot-none"></i>未复盘</span>
+          <span><i class="dot dot-review"></i>复盘中</span>
+          <span><i class="dot dot-done"></i>已掌握</span>
+          <span class="legend-sep">·</span>
+          <span>拖拽平移 / 滚轮缩放 / 点击节点看详情</span>
+        </div>
+      </section>
+
+      <!-- Structured Filterable Table View -->
+      <section class="table-view" id="tableView" hidden></section>
+    </main>
+  </div>
+
+  <!-- Right Slide-Over Knowledge Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-crumb" id="drawerCrumb"></div>
+      <button type="button" class="icon-btn" id="btnDrawerClose" aria-label="关闭抽屉" title="关闭 (Esc)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- Command Palette Search Modal -->
+  <div class="modal-backdrop" id="searchModal" hidden>
+    <div class="search-dialog" role="dialog" aria-modal="true" aria-label="全局知识定位">
+      <div class="search-input-row">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input type="text" id="searchInput" placeholder="输入概念、算法、工具或作用（如 XGBoost、过杀、EIS、SHAP、聚类）…" autocomplete="off" />
+        <kbd>ESC</kbd>
+      </div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script src="./app.js" type="module"></script>
+</body>
+</html>

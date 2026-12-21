@@ -1,29 +1,26 @@
-# Alusi 知识图谱（Knowledge Atlas）
+# ALUSI ATLAS · 交互式学科知识图谱
 
-基于 **Quartz v5** 搭建的纯公开通用学科知识图谱（支持左侧目录树、面包屑、双链与关系图谱、KaTeX 公式、Mermaid 全景树、Obsidian `.canvas` 交互白板与 `.base` 结构化总表），目标部署地址：`https://galusi.github.io/atlas/`（独立仓库 `Galusi/atlas` 的 GitHub Project Pages，与 `Galusi.github.io` 主页完全隔离互不覆盖）。
+专为「新知识 30 秒定位坐标 + 系统性学科复盘」打造的纯静态交互知识图谱 Web App（**Porcelain Studio 浅色 / Midnight Obsidian 暗色**双主题），100% 由 `content/` 下的标准 Obsidian Markdown 与 `atlas-tree.yaml` 编译驱动，零后端、零外部 CDN 阻塞，公司电脑秒开。
 
-## 首批四大学科
-- `01-机器学习`：监督/无监督建模、SHAP 与贝叶斯优化、科学计算 ML
-- `02-大数据分析`：现代 Python 分析栈、单因子统计检验、多因子耦合与 DOE、SPC
-- `03-工业视觉与缺陷检测`：无监督异常检测（Anomalib）、有监督分割量化（YOLO/SAHI/Supervision）、过杀漏检与边缘部署
-- `04-动力电池与锂电工程`：电芯设计参数与极片工艺、电化学表征（dQ/dV、EIS）、PyBaMM 机理与数据融合
+## 核心特性
+- **全景总览 Bento 矩阵**：4 大学科卡片 + 掌握进度条 + 6 条跨学科工程主干联动跳转
+- **交互式 SVG 学科树**：平滑贝塞尔连线、拖拽平移/滚轮缩放、点击分支自由展开/折叠、选中节点高亮从根节点到当前节点的完整路径
+- **右侧滑出知识抽屉**：坐标面包屑、核心作用、同类对比、关联跳转、本地复盘打卡（`未复盘 / 复盘中 / 已掌握`）、完整渲染 Obsidian 笔记正文与双链跳转
+- **全局 `⌘K` / `/` 极速定位** + **可筛选知识总表**
 
-## 本地预览与构建
+## 本地构建与预览
 ```bash
-npm ci
-npx quartz plugin install
-npx quartz build --serve
+cd /Users/alusi/.gemini/antigravity/scratch/knowledge-atlas
+node scripts/build-atlas.mjs
+python3 -m http.server 8080 -d dist
 ```
+浏览器打开 `http://localhost:8080` 即可预览。
 
-## 与 Obsidian 单向联动（避免维护两份，且零 iCloud `.git` 冲突）
-1. 在你的 Obsidian 库（`myobsidian`）中新建单独的公开子目录 `知识图谱/`，将本仓库 `content/` 拷贝进去作为**唯一编辑主源**：
-   ```bash
-   mkdir -p "/Users/alusi/Library/Mobile Documents/iCloud~md~obsidian/Documents/myobsidian/知识图谱"
-   rsync -av ./content/ "/Users/alusi/Library/Mobile Documents/iCloud~md~obsidian/Documents/myobsidian/知识图谱/"
-   ```
-2. 以后只在 Obsidian 的 `知识图谱/` 里写作/查看/让 AI 挂树；需要同步到网页时执行：
-   ```bash
-   bash scripts/sync_from_obsidian.sh
-   git add content && git commit -m "chore(atlas): sync notes" && git push
-   ```
-3. `sync_from_obsidian.sh` 内置安全护栏：若误指到含 `关于我.md` 或 `.obsidian` 的库根目录会直接拒绝执行，防止私密或工作笔记外泄。
+## 与 Obsidian 单向联动（只维护一份笔记）
+将 `content/` 拷贝进你的 Obsidian `myobsidian/知识图谱/` 作为唯一编辑主源；以后在 Obsidian 里新增或修改任意 `.md` 卡片（带 `domain / branch / role / alternatives` Frontmatter），运行：
+```bash
+bash scripts/sync_from_obsidian.sh
+node scripts/build-atlas.mjs
+git add content && git commit -m "chore(atlas): sync notes" && git push
+```
+GitHub Actions 会自动编译 `dist/` 并更新 `https://galusi.github.io/atlas/`。
