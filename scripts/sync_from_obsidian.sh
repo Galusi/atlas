@@ -6,7 +6,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-DEFAULT_SRC="/Users/alusi/Library/Mobile Documents/iCloud~md~obsidian/Documents/myobsidian/知识图谱"
+DEFAULT_SRC="/Users/alusi/Obsidian/myobsidian/知识图谱"
 SRC_DIR="${1:-$DEFAULT_SRC}"
 DEST_DIR="$REPO_DIR/content"
 
