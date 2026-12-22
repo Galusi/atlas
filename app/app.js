@@ -9,9 +9,12 @@ const state = {
   activeView: "tree", // "tree" | "table"
   selectedNodeId: null,
   collapsed: new Set(),
+  initializedDomains: new Set(),
+  activeDepthLevel: 2,
   mastery: loadMastery(),
   tableFilterDomain: "all",
   tableFilterStatus: "all",
+  tableFilterScope: "leaf",
   tableQuery: "",
   transform: { x: 40, y: 40, k: 1 },
   layoutPositions: new Map(),
@@ -111,6 +114,16 @@ function indexData(data) {
   }
 }
 
+function getSubtreeLeaves(node) {
+  const out = []
+  const walk = (n) => {
+    if (!n.children || n.children.length === 0) out.push(n)
+    else n.children.forEach(walk)
+  }
+  walk(node)
+  return out
+}
+
 function getDomainLeaves(domain) {
   const out = []
   const walk = (n) => {
@@ -119,6 +132,43 @@ function getDomainLeaves(domain) {
   }
   ;(domain.children || []).forEach(walk)
   return out
+}
+
+function getDomainAllNodes(domain) {
+  const out = []
+  const walk = (n) => {
+    out.push(n)
+    ;(n.children || []).forEach(walk)
+  }
+  ;(domain.children || []).forEach(walk)
+  return out
+}
+
+function applyDepthFold(domain, maxVisibleDepth) {
+  const walk = (n, depth) => {
+    const hasKids = Boolean(n.children && n.children.length > 0)
+    if (hasKids) {
+      if (depth >= maxVisibleDepth) state.collapsed.add(n.id)
+      else state.collapsed.delete(n.id)
+      n.children.forEach((c) => walk(c, depth + 1))
+    }
+  }
+  ;(domain.children || []).forEach((b) => walk(b, 1))
+  state.activeDepthLevel = maxVisibleDepth
+  syncDepthButtons()
+}
+
+function ensureDomainInitialized(domain) {
+  if (!domain || state.initializedDomains.has(domain.id)) return
+  state.initializedDomains.add(domain.id)
+  applyDepthFold(domain, 2)
+}
+
+function syncDepthButtons() {
+  document.querySelectorAll(".hud-depth").forEach((btn) => {
+    const d = Number(btn.dataset.expandDepth)
+    btn.classList.toggle("active", state.activeDepthLevel === d)
+  })
 }
 
 function getAncestorSet(nodeId) {
@@ -181,9 +231,10 @@ function renderOverview() {
   const domainCards = state.data.domains
     .map((d) => {
       const leaves = getDomainLeaves(d)
+      const allNodes = getDomainAllNodes(d)
       const done = leaves.filter((n) => getMastery(n.id) === "done").length
       const dPct = leaves.length ? Math.round((done / leaves.length) * 100) : 0
-      const notesCount = leaves.filter((n) => n.hasNote).length
+      const notesCount = allNodes.filter((n) => n.hasNote).length
       const branchesHtml = (d.children || [])
         .map(
           (b) => `<button type="button" class="branch-chip" data-jump-branch="${esc(b.id)}">${esc(b.name)}</button>`
@@ -203,7 +254,7 @@ function renderOverview() {
           <p>${esc(d.summary)}</p>
           <div class="branch-chips">${branchesHtml}</div>
           <div class="progress-row">
-            <span>${leaves.length} 节点 · ${notesCount} 深度卡片</span>
+            <span>${leaves.length} 原子点 · ${notesCount} 知识卡</span>
             <div class="progress-track"><div class="progress-fill" style="width:${dPct}%;background:${d.color}"></div></div>
             <span>已掌握 ${done}/${leaves.length}</span>
           </div>
@@ -240,12 +291,12 @@ function renderOverview() {
         <div>
           <div class="hero-eyebrow">INTERACTIVE KNOWLEDGE ATLAS</div>
           <h1>四大学科结构化知识图谱</h1>
-          <p>按「学科 → 范式分支 → 核心方法与工具」逐层拆解。遇到新概念 30 秒定位坐标与作用，点击任意节点打开深度卡片与跨学科关联，支持本地复盘打卡。</p>
+          <p>按「学科 → 范式 → 方法大类 → 算法子族 → 原子算法/工具」4–5 层逐级拆解。默认展开至方法大类，点 +N 逐层钻取，点击任意节点查看综述/深度卡与同级对比。</p>
         </div>
         <div class="hero-stats">
           <div class="stat-chip"><strong>${state.data.stats.domains}</strong><span>核心学科</span></div>
-          <div class="stat-chip"><strong>${allLeaves.length}</strong><span>知识叶节点</span></div>
-          <div class="stat-chip"><strong>${state.data.stats.noteCards}</strong><span>深度笔记卡</span></div>
+          <div class="stat-chip"><strong>${allLeaves.length}</strong><span>原子知识点</span></div>
+          <div class="stat-chip"><strong>${state.data.stats.noteCards}</strong><span>综述与深度卡</span></div>
           <div class="stat-chip"><strong>${pct}%</strong><span>已掌握 (${doneCount}/${allLeaves.length}${reviewCount ? ` · 复盘中 ${reviewCount}` : ""})</span></div>
         </div>
       </section>
@@ -282,12 +333,12 @@ function renderOverview() {
    Interactive SVG Tidy Tree Layout & Renderer
    ========================================================================== */
 const NODE_SIZES = {
-  0: { w: 230, h: 78 },
-  1: { w: 244, h: 70 },
-  2: { w: 320, h: 78 },
+  root: { w: 224, h: 76 },
+  branch: { w: 248, h: 70 },
+  leaf: { w: 288, h: 72 },
 }
-const COL_GAP = 86
-const LEAF_GAP = 16
+const COL_GAP = 76
+const LEAF_GAP = 14
 const BRANCH_EXTRA_GAP = 22
 
 function computeTreeLayout(root) {
@@ -296,9 +347,10 @@ function computeTreeLayout(root) {
   let cursorY = 0
 
   function place(node, depth, x) {
-    const size = NODE_SIZES[Math.min(depth, 2)]
-    const isCollapsed = state.collapsed.has(node.id)
     const rawChildren = node.children || []
+    const hasChildren = rawChildren.length > 0
+    const size = depth === 0 ? NODE_SIZES.root : hasChildren ? NODE_SIZES.branch : NODE_SIZES.leaf
+    const isCollapsed = state.collapsed.has(node.id)
     const visibleChildren = isCollapsed ? [] : rawChildren
 
     let y
@@ -351,6 +403,8 @@ function computeTreeLayout(root) {
 function renderTree(autoFit = true) {
   const domain = state.data.domains.find((d) => d.id === state.activeDomainId)
   if (!domain) return
+  ensureDomainInitialized(domain)
+  syncDepthButtons()
   const root = state.nodesById.get(`domain-${domain.id}`)
 
   // Top-left compact banner
@@ -359,7 +413,7 @@ function renderTree(autoFit = true) {
   document.getElementById("treeBanner").innerHTML = `
     <span class="tab-dot" style="background:${domain.color}"></span>
     <strong>${esc(domain.code)} ${esc(domain.name)}</strong>
-    <span>${leaves.length} 节点 · 已掌握 ${done}/${leaves.length}</span>
+    <span>${leaves.length} 原子点 · 已掌握 ${done}/${leaves.length}</span>
   `
 
   const { nodes, edges } = computeTreeLayout(root)
@@ -400,28 +454,43 @@ function renderTree(autoFit = true) {
           </g>`
       }
 
-      const maxTitle = depth === 1 ? 15 : 19
-      const maxRole = depth === 1 ? 19 : 25
+      const maxTitle = hasChildren ? 14 : 18
+      const maxRole = hasChildren ? 18 : 22
       const borderStyle = isSelected || isInPath ? `stroke:${domain.color}` : ""
+      const barColor = hasChildren ? domain.color : statusColor
+      const barOpacity = hasChildren ? (depth === 1 ? 0.92 : 0.6) : 0.9
+
+      let branchProgressSvg = ""
+      if (hasChildren) {
+        const subLeaves = getSubtreeLeaves(node)
+        const subDone = subLeaves.filter((l) => getMastery(l.id) === "done").length
+        const label = subDone > 0 ? `${subDone}/${subLeaves.length}` : `${subLeaves.length} 项`
+        branchProgressSvg = `<text class="node-count-text" x="${w - 16}" y="${h - 13}" text-anchor="end">${esc(label)}</text>`
+      }
+
+      const noteBadgeSvg = node.hasNote
+        ? hasChildren
+          ? `<g transform="translate(${w - 58}, 11)">
+               <rect class="node-badge-overview-bg" width="46" height="19" rx="9.5" />
+               <text class="node-badge-overview-text" x="23" y="13" text-anchor="middle">综述卡</text>
+             </g>`
+          : `<g transform="translate(${w - 58}, 11)">
+               <rect class="node-badge-bg" width="46" height="19" rx="9.5" />
+               <text class="node-badge-text" x="23" y="13" text-anchor="middle">深度卡</text>
+             </g>`
+        : ""
 
       return `
         <g class="tree-node ${isSelected ? "selected" : ""} ${isDimmed ? "dimmed" : ""}" data-node-id="${esc(node.id)}" transform="translate(${x},${y})">
-          <rect class="node-rect" width="${w}" height="${h}" rx="13" style="${borderStyle}" />
-          <rect x="0" y="12" width="4" height="${h - 24}" rx="2" fill="${depth === 1 ? domain.color : statusColor}" opacity="${depth === 1 ? 0.85 : 0.9}" />
-          <text class="node-title" x="16" y="29">${esc(clipText(node.name, maxTitle))}</text>
-          <text class="node-sub" x="16" y="52">${esc(clipText(node.role || "", maxRole))}</text>
+          <rect class="node-rect ${hasChildren ? "node-rect-branch" : ""}" width="${w}" height="${h}" rx="13" style="${borderStyle}" />
+          <rect x="0" y="12" width="4" height="${h - 24}" rx="2" fill="${barColor}" opacity="${barOpacity}" />
+          <text class="node-title" x="15" y="28">${esc(clipText(node.name, maxTitle))}</text>
+          <text class="node-sub" x="15" y="50">${esc(clipText(node.role || "", maxRole))}</text>
+          ${noteBadgeSvg}
           ${
-            node.hasNote
-              ? `<g transform="translate(${w - 60}, 12)">
-                   <rect class="node-badge-bg" width="48" height="20" rx="10" />
-                   <text class="node-badge-text" x="24" y="13.5" text-anchor="middle">深度卡</text>
-                 </g>`
-              : ""
-          }
-          ${
-            depth >= 2
-              ? `<circle cx="${w - 16}" cy="${h - 17}" r="4.5" fill="${statusColor}" />`
-              : ""
+            !hasChildren
+              ? `<circle cx="${w - 16}" cy="${h - 16}" r="4.5" fill="${statusColor}" />`
+              : branchProgressSvg
           }
           ${
             hasChildren
@@ -443,6 +512,8 @@ function renderTree(autoFit = true) {
       const id = btn.dataset.collapseId
       if (state.collapsed.has(id)) state.collapsed.delete(id)
       else state.collapsed.add(id)
+      state.activeDepthLevel = null
+      syncDepthButtons()
       renderTree(false)
     })
   })
@@ -562,15 +633,14 @@ function bindCanvasPanZoom() {
   document.getElementById("btnZoomIn").addEventListener("click", () => zoomBy(1.18))
   document.getElementById("btnZoomOut").addEventListener("click", () => zoomBy(0.84))
   document.getElementById("btnFit").addEventListener("click", fitToView)
-  document.getElementById("btnExpandAll").addEventListener("click", () => {
-    state.collapsed.clear()
-    renderTree(true)
-  })
-  document.getElementById("btnCollapseBranches").addEventListener("click", () => {
-    const domain = state.data.domains.find((d) => d.id === state.activeDomainId)
-    if (!domain) return
-    for (const b of domain.children || []) state.collapsed.add(b.id)
-    renderTree(true)
+  document.querySelectorAll(".hud-depth").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const domain = state.data.domains.find((d) => d.id === state.activeDomainId)
+      if (!domain) return
+      const depth = Number(btn.dataset.expandDepth)
+      applyDepthFold(domain, depth)
+      renderTree(true)
+    })
   })
 }
 
@@ -592,16 +662,19 @@ function zoomBy(factor) {
    ========================================================================== */
 function renderTableView() {
   const el = document.getElementById("tableView")
-  const allLeaves = state.data.domains.flatMap(getDomainLeaves)
+  const pool =
+    state.tableFilterScope === "all"
+      ? state.data.domains.flatMap(getDomainAllNodes)
+      : state.data.domains.flatMap(getDomainLeaves)
   const q = state.tableQuery.trim().toLowerCase()
 
-  const filtered = allLeaves.filter((n) => {
+  const filtered = pool.filter((n) => {
     if (state.tableFilterDomain !== "all" && n.domainId !== state.tableFilterDomain) return false
     const st = getMastery(n.id)
     if (state.tableFilterStatus === "note" && !n.hasNote) return false
     if (["none", "review", "done"].includes(state.tableFilterStatus) && st !== state.tableFilterStatus) return false
     if (q) {
-      const hay = `${n.name} ${n.domainName} ${n.branch} ${n.role} ${(n.alternatives || []).join(" ")} ${(n.tags || []).join(" ")}`.toLowerCase()
+      const hay = `${n.name} ${n.domainName} ${n.breadcrumb.join(" ")} ${n.role} ${(n.alternatives || []).join(" ")} ${(n.tags || []).join(" ")}`.toLowerCase()
       if (!hay.includes(q)) return false
     }
     return true
@@ -612,30 +685,46 @@ function renderTableView() {
     { id: "all", label: "全部学科" },
     ...state.data.domains.map((d) => ({ id: d.id, label: `${d.code} ${d.name.slice(0, 4)}` })),
   ]
+  const scopePills = [
+    { id: "leaf", label: "仅原子点" },
+    { id: "all", label: "全部层级" },
+  ]
   const statusPills = [
     { id: "all", label: "全部状态" },
-    { id: "note", label: "有深度卡片" },
+    { id: "note", label: "有知识卡" },
     { id: "review", label: "复盘中" },
     { id: "done", label: "已掌握" },
   ]
 
   const rowsHtml = filtered
     .map((n) => {
+      const hasKids = Boolean(n.children && n.children.length > 0)
       const st = getMastery(n.id)
       const alts = (n.alternatives || []).slice(0, 4).join(" · ") || "—"
+      const cardTag = n.hasNote
+        ? hasKids
+          ? `<span class="mini-tag mini-tag-overview">综述卡</span>`
+          : `<span class="mini-tag">深度卡</span>`
+        : ""
+      let statusCell = `<span class="status-badge status-${st}">${statusText[st]}</span>`
+      if (hasKids) {
+        const subLeaves = getSubtreeLeaves(n)
+        const subDone = subLeaves.filter((l) => getMastery(l.id) === "done").length
+        statusCell = `<span class="status-badge status-none">${subDone}/${subLeaves.length} 项</span>`
+      }
       return `
         <tr data-row-node="${esc(n.id)}">
           <td>
             <div class="cell-title">
               <span class="tab-dot" style="background:${n.domainColor}"></span>
               <span>${esc(n.name)}</span>
-              ${n.hasNote ? `<span class="mini-tag">深度卡</span>` : ""}
+              ${cardTag}
             </div>
           </td>
-          <td style="color:var(--ink-muted);white-space:nowrap">${esc(n.breadcrumb.slice(0, -1).join(" › "))}</td>
+          <td style="color:var(--ink-muted);min-width:170px;line-height:1.45;font-size:12.5px">${esc(n.breadcrumb.slice(0, -1).join(" › "))}</td>
           <td>${esc(n.role || "")}</td>
           <td style="color:var(--ink-muted);font-size:12.5px">${esc(alts)}</td>
-          <td><span class="status-badge status-${st}">${statusText[st]}</span></td>
+          <td>${statusCell}</td>
         </tr>`
     })
     .join("")
@@ -649,6 +738,11 @@ function renderTableView() {
             .join("")}
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="filter-pills">
+            ${scopePills
+              .map((p) => `<button type="button" class="filter-pill ${state.tableFilterScope === p.id ? "active" : ""}" data-fscope="${p.id}">${esc(p.label)}</button>`)
+              .join("")}
+          </div>
           <div class="filter-pills">
             ${statusPills
               .map((p) => `<button type="button" class="filter-pill ${state.tableFilterStatus === p.id ? "active" : ""}" data-fs="${p.id}">${esc(p.label)}</button>`)
@@ -679,6 +773,12 @@ function renderTableView() {
   el.querySelectorAll("[data-fd]").forEach((b) =>
     b.addEventListener("click", () => {
       state.tableFilterDomain = b.dataset.fd
+      renderTableView()
+    })
+  )
+  el.querySelectorAll("[data-fscope]").forEach((b) =>
+    b.addEventListener("click", () => {
+      state.tableFilterScope = b.dataset.fscope
       renderTableView()
     })
   )
@@ -751,29 +851,76 @@ function renderDrawerContent(nodeId) {
     )
     .join("")
 
-  const altsHtml = (node.alternatives || []).length
-    ? `<div class="chip-row"><span class="chip-label">同类/互补：</span>${node.alternatives.map((a) => `<span class="alt-chip">${esc(a)}</span>`).join("")}</div>`
+  const hasKids = Boolean(node.children && node.children.length > 0)
+  const resolvedAlts = Array.isArray(node.resolvedAlternatives) && node.resolvedAlternatives.length
+    ? node.resolvedAlternatives
+    : (node.alternatives || []).map((label) => ({ label, nodeId: null }))
+
+  const altsHtml = resolvedAlts.length
+    ? `<div class="chip-row"><span class="chip-label">同类/互补：</span>${resolvedAlts
+        .map((a) => {
+          const target = a.nodeId ? state.nodesById.get(a.nodeId) : null
+          if (target) {
+            return `<button type="button" class="link-chip" data-jump-node="${esc(target.id)}"><span class="tab-dot" style="background:${target.domainColor}"></span>${esc(a.label)}</button>`
+          }
+          return `<span class="alt-chip">${esc(a.label)}</span>`
+        })
+        .join("")}</div>`
+    : ""
+
+  const parentId = state.parentById.get(nodeId)
+  const parentNode = parentId ? state.nodesById.get(parentId) : null
+  const siblings =
+    parentNode && !parentNode.isRoot && Array.isArray(parentNode.children)
+      ? parentNode.children.filter((c) => c.id !== nodeId)
+      : []
+  const siblingsHtml = siblings.length
+    ? `<div class="chip-row"><span class="chip-label">同级对比：</span>${siblings
+        .map(
+          (s) =>
+            `<button type="button" class="link-chip" data-jump-node="${esc(s.id)}"><span class="tab-dot" style="background:${s.domainColor}"></span>${esc(s.name)}</button>`
+        )
+        .join("")}</div>`
     : ""
 
   const relatedHtml = relatedChips
-    ? `<div class="chip-row"><span class="chip-label">关联节点：</span>${relatedChips}</div>`
+    ? `<div class="chip-row"><span class="chip-label">跨学科/关联：</span>${relatedChips}</div>`
     : ""
 
-  const childrenHtml =
-    node.children && node.children.length
-      ? `<div class="chip-row"><span class="chip-label">包含子节点：</span>${node.children
-          .map(
-            (c) => `<button type="button" class="link-chip" data-jump-node="${esc(c.id)}">${esc(c.name)}</button>`
-          )
-          .join("")}</div>`
-      : ""
+  const childrenHtml = hasKids
+    ? `<div class="chip-row"><span class="chip-label">下级子节点：</span>${node.children
+        .map((c) => `<button type="button" class="link-chip" data-jump-node="${esc(c.id)}">${esc(c.name)}</button>`)
+        .join("")}</div>`
+    : ""
 
   const bodyHtml = node.hasNote
     ? `<article class="note-content">${node.html}</article>`
     : `<div class="empty-note-box">
-         <strong>该节点当前为「骨架定位节点」</strong><br/>
-         它已经标好了在 <strong>${esc(node.breadcrumb.join(" › "))}</strong> 中的学科坐标与一句话作用。当你在学习或工作中需要展开它时，只需在 Obsidian 的 <code>知识图谱/${esc(state.data.domains.find((d) => d.id === node.domainId)?.folder || "")}/</code> 里新建一篇 Markdown 卡片（或直接让 AI 帮你生成），同步后就会自动替换这里展示完整深度笔记。
+         <strong>该节点当前为「${hasKids ? "分类骨架节点" : "原子骨架节点"}」</strong><br/>
+         它已经标好了在 <strong>${esc(node.breadcrumb.join(" › "))}</strong> 中的层级坐标与一句话作用。需要展开深度笔记时，只需在 Obsidian 的 <code>知识图谱/${esc(state.data.domains.find((d) => d.id === node.domainId)?.folder || "")}/</code> 里新建 Markdown 卡片（Frontmatter 填好 <code>branch: ${esc(node.breadcrumb.slice(1, hasKids ? undefined : -1).join("/"))}</code>），同步后会自动挂载到这里。
        </div>`
+
+  let progressOrMasteryHtml = ""
+  if (!node.isRoot) {
+    if (hasKids) {
+      const subLeaves = getSubtreeLeaves(node)
+      const subDone = subLeaves.filter((l) => getMastery(l.id) === "done").length
+      const subPct = subLeaves.length ? Math.round((subDone / subLeaves.length) * 100) : 0
+      progressOrMasteryHtml = `
+        <div class="branch-progress-bar">
+          <span>分支掌握进度</span>
+          <div class="branch-progress-track"><div class="branch-progress-fill" style="width:${subPct}%;background:${node.domainColor}"></div></div>
+          <strong>${subDone}/${subLeaves.length} (${subPct}%)</strong>
+        </div>`
+    } else {
+      progressOrMasteryHtml = `
+        <div class="mastery-bar" role="group" aria-label="复盘状态">
+          <button type="button" class="mastery-btn ${status === "none" ? "active" : ""}" data-status="none">未复盘</button>
+          <button type="button" class="mastery-btn ${status === "review" ? "active" : ""}" data-status="review">复盘中</button>
+          <button type="button" class="mastery-btn ${status === "done" ? "active" : ""}" data-status="done">已掌握 ✓</button>
+        </div>`
+    }
+  }
 
   const bodyEl = document.getElementById("drawerBody")
   bodyEl.innerHTML = `
@@ -781,19 +928,12 @@ function renderDrawerContent(nodeId) {
       <h2>${esc(node.name)}</h2>
     </div>
 
-    ${
-      !node.isRoot
-        ? `<div class="mastery-bar" role="group" aria-label="复盘状态">
-             <button type="button" class="mastery-btn ${status === "none" ? "active" : ""}" data-status="none">未复盘</button>
-             <button type="button" class="mastery-btn ${status === "review" ? "active" : ""}" data-status="review">复盘中</button>
-             <button type="button" class="mastery-btn ${status === "done" ? "active" : ""}" data-status="done">已掌握 ✓</button>
-           </div>`
-        : ""
-    }
+    ${progressOrMasteryHtml}
 
     <div class="meta-box">
       <div class="meta-role-label">核心作用 · ROLE</div>
       <div class="meta-role-text">${esc(node.role || "—")}</div>
+      ${siblingsHtml}
       ${altsHtml}
       ${relatedHtml}
       ${childrenHtml}
@@ -815,12 +955,17 @@ function jumpToNode(nodeId) {
   const node = state.nodesById.get(nodeId)
   if (!node) return
 
+  const domain = state.data.domains.find((d) => d.id === node.domainId)
+  ensureDomainInitialized(domain)
+
   // Uncollapse any collapsed ancestors so the target is visible
   let cur = state.parentById.get(nodeId)
   while (cur) {
     state.collapsed.delete(cur)
     cur = state.parentById.get(cur)
   }
+  state.activeDepthLevel = null
+  syncDepthButtons()
 
   state.activeView = "tree"
   state.activeDomainId = node.domainId

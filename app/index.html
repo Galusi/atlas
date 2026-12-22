@@ -83,8 +83,11 @@
           <button type="button" class="hud-btn" id="btnZoomIn" title="放大">+</button>
           <span class="hud-sep"></span>
           <button type="button" class="hud-btn hud-text" id="btnFit" title="居中适配画布">适配居中</button>
-          <button type="button" class="hud-btn hud-text" id="btnExpandAll" title="展开全部分支">全部展开</button>
-          <button type="button" class="hud-btn hud-text" id="btnCollapseBranches" title="收起到一级分支">收起叶子</button>
+          <span class="hud-sep"></span>
+          <button type="button" class="hud-btn hud-text hud-depth" data-expand-depth="1" title="仅展开到一级范式 (L1)">主干 L1</button>
+          <button type="button" class="hud-btn hud-text hud-depth active" data-expand-depth="2" title="展开到方法大类 (L2，推荐)">大类 L2</button>
+          <button type="button" class="hud-btn hud-text hud-depth" data-expand-depth="3" title="展开到算法子族 (L3)">子族 L3</button>
+          <button type="button" class="hud-btn hud-text hud-depth" data-expand-depth="99" id="btnExpandAll" title="展开全部原子节点">全部展开</button>
         </div>
 
         <div class="canvas-legend">
@@ -92,7 +95,7 @@
           <span><i class="dot dot-review"></i>复盘中</span>
           <span><i class="dot dot-done"></i>已掌握</span>
           <span class="legend-sep">·</span>
-          <span>拖拽平移 / 滚轮缩放 / 点击节点看详情</span>
+          <span>点右侧 +N 逐层展开 / 点击节点看详情</span>
         </div>
       </section>
 

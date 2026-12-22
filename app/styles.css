@@ -742,6 +742,29 @@ button, input {
   font-weight: 650;
 }
 
+.node-badge-overview-bg {
+  fill: var(--surface-alt);
+  stroke: var(--border-strong);
+  stroke-width: 0.9;
+}
+
+.node-badge-overview-text {
+  fill: var(--ink-muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.node-count-text {
+  fill: var(--ink-subtle);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+}
+
+.node-rect-branch {
+  fill: var(--surface);
+}
+
 .collapse-btn {
   cursor: pointer;
 }
@@ -813,6 +836,11 @@ button, input {
 .hud-btn:hover {
   background: var(--surface-alt);
   color: var(--ink);
+}
+
+.hud-btn.active {
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .hud-zoom {
@@ -989,6 +1017,44 @@ button, input {
   background: var(--accent-soft);
   color: var(--accent);
   white-space: nowrap;
+}
+
+.mini-tag-overview {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  border: 1px solid var(--border);
+}
+
+.branch-progress-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 13px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  margin-bottom: 18px;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.branch-progress-bar strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.branch-progress-track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.branch-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s var(--ease);
 }
 
 .status-badge {

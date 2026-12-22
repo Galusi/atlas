@@ -7,63 +7,319 @@ domains:
     en: Machine Learning
     color: "#2563eb"
     folder: "01-机器学习"
-    summary: 从表格预测、无监督分群到可解释归因、贝叶斯寻优与物理信息建模的完整方法体系。
+    summary: 按「范式 → 模型家族 → 算法子族 → 具体算法」逐层拆解表格预测、无监督发现、可解释寻优与科学计算 ML。
     children:
       - id: ml-sup
         name: 监督学习
-        role: 利用带标签的历史输入输出数据建立预测与分类映射
+        role: 利用带标签的历史输入输出数据学习预测或分类映射
         children:
-          - id: ml-gbdt
-            name: XGBoost / GBDT 树模型
-            role: 工业表格数据回归与分类默认最强基线，抗缺失值与非线性交互
-            note: "01-机器学习/XGBoost与GBDT树模型.md"
-            alternatives: [LightGBM, CatBoost, Random Forest, TabNet]
+          - id: ml-tree
+            name: 树模型与集成学习
+            role: 通过轴对齐分裂与多树集成捕捉表格数据的非线性交互
+            children:
+              - id: ml-dt
+                name: 单棵决策树
+                role: 规则完全透明的基础树模型，是各类树集成的弱学习器底座
+                children:
+                  - id: ml-cart
+                    name: CART 决策树
+                    role: 二叉分类与回归树，按基尼不纯度或 MSE 递归分裂特征空间
+                    alternatives: [C4.5 / ID3, Random Forest]
+                  - id: ml-c45
+                    name: C4.5 / ID3
+                    role: 基于信息增益比构建的多叉分类树，侧重离散属性划分与剪枝
+                    alternatives: [CART 决策树]
+              - id: ml-bagging
+                name: Bagging 并行集成
+                role: 通过自助采样并行训练多棵独立树并平均投票，显著降低方差
+                children:
+                  - id: ml-rf
+                    name: Random Forest 随机森林
+                    role: 行列双随机采样的稳健基线，几乎无需调参即可抗噪声与过拟合
+                    alternatives: [ExtraTrees, XGBoost, LightGBM]
+                  - id: ml-et
+                    name: ExtraTrees 极端随机树
+                    role: 在特征分裂点上进一步引入随机阈值，训练更快且方差更低
+                    alternatives: [Random Forest 随机森林]
+              - id: ml-gbdt
+                name: GBDT 梯度提升
+                role: 串联多棵回归树沿负梯度方向逐步拟合残差，工业表格数据主力家族
+                note: "01-机器学习/XGBoost与GBDT树模型.md"
+                alternatives: [Random Forest 随机森林, TabNet]
+                children:
+                  - id: ml-xgboost
+                    name: XGBoost
+                    role: 二阶泰勒展开 + L1/L2 正则的稳健 GBDT 标杆，支持单调约束与 TreeSHAP
+                    note: "01-机器学习/XGBoost.md"
+                    alternatives: [LightGBM, CatBoost, Random Forest 随机森林]
+                  - id: ml-lightgbm
+                    name: LightGBM
+                    role: Leaf-wise 生长 + 直方图 + GOSS/EFB，十万行以上大表格训练极快
+                    alternatives: [XGBoost, CatBoost]
+                  - id: ml-catboost
+                    name: CatBoost
+                    role: 对称树（Oblivious Trees）+ 有序目标编码，原生抗高基数类别泄漏
+                    alternatives: [XGBoost, LightGBM]
+              - id: ml-stacking
+                name: Stacking / Blending
+                role: 用元学习器融合树模型、线性与神经网络的折外预测以进一步压低误差
+                alternatives: [XGBoost, LightGBM, Ridge 岭回归]
+
           - id: ml-linear
-            name: 线性回归 / Ridge / Lasso
-            role: 高可解释性线性基准模型，L1 正则兼具稀疏特征筛选能力
-            alternatives: [PLS 偏最小二乘, ElasticNet, SVM]
+            name: 线性与广义线性模型
+            role: 参数直观、外推平滑、方差极低的基础回归与分类家族
+            children:
+              - id: ml-ols
+                name: OLS 普通最小二乘
+                role: 最小化残差平方和的经典线性回归，用于基线对照与系数统计推断
+                alternatives: [Ridge 岭回归, Lasso 回归]
+              - id: ml-ridge
+                name: Ridge 岭回归（L2）
+                role: 通过 L2 权重衰减抑制多重共线性，保留全部特征并稳定系数估计
+                alternatives: [Lasso 回归, ElasticNet, PLS 偏最小二乘]
+              - id: ml-lasso
+                name: Lasso 回归（L1）
+                role: 通过 L1 稀疏惩罚将冗余特征系数压为零，兼具预测与变量筛选能力
+                alternatives: [Ridge 岭回归, ElasticNet]
+              - id: ml-elasticnet
+                name: ElasticNet 弹性网
+                role: 结合 L1 与 L2 正则，在强相关特征组中兼顾稀疏性与分组保留
+                alternatives: [Ridge 岭回归, Lasso 回归]
+              - id: ml-logreg
+                name: 逻辑回归 / Softmax
+                role: 输出校准良好的线性分类概率，适合风控、质量良率基线与可解释打分
+                alternatives: [XGBoost, SVM 支持向量机]
+              - id: ml-pls
+                name: PLS 偏最小二乘
+                role: 将高维强共线自变量投影到与因变量最相关的潜变量，小样本工程极常用
+                alternatives: [Ridge 岭回归, PCA 主成分分析]
+
+          - id: ml-kernel
+            name: 核方法与近邻模型
+            role: 依托样本间距或高维核映射处理小样本非线性边界问题
+            children:
+              - id: ml-svm
+                name: SVM / SVR 支持向量机
+                role: 最大化分类间隔并借 RBF 等核函数处理小样本高维非线性边界
+                alternatives: [GPR 高斯过程回归, XGBoost]
+              - id: ml-knn
+                name: KNN K 近邻
+                role: 无参数惰性学习，按局部相似样本加权投票，适合快速基线与缺失插补
+                alternatives: [SVM / SVR 支持向量机, LOF 局部离群因子]
+
           - id: ml-dl
-            name: 深度神经网络（MLP / ResNet / Transformer）
-            role: 擅长图像、波形曲线与多模态高维表征端到端学习
-            alternatives: [TabNet, 1D-CNN, PyTorch Lightning]
+            name: 深度神经网络
+            role: 端到端自动提取多模态、空间与序列高维表征
+            children:
+              - id: ml-dl-tab
+                name: 表格深度学习
+                role: 探索神经网络在结构化表格数据上的表征与多任务融合能力
+                children:
+                  - id: ml-mlp
+                    name: MLP 多层感知机
+                    role: 全连接非线性映射基石，适合多输出回归与多模态特征融合头
+                    alternatives: [TabNet, FT-Transformer, XGBoost]
+                  - id: ml-tabnet
+                    name: TabNet
+                    role: 用序列稀疏注意力模拟树分裂选择特征，提供逐样本局部归因
+                    alternatives: [FT-Transformer, XGBoost]
+                  - id: ml-ft-trans
+                    name: FT-Transformer
+                    role: 将表格数值与类别特征 Token 化后接入自注意力层，大样本表格强基线
+                    alternatives: [TabNet, CatBoost, LightGBM]
+              - id: ml-dl-vision
+                name: 视觉骨干网络
+                role: 提取二维图像多尺度局部纹理与全局语义特征
+                children:
+                  - id: ml-resnet
+                    name: CNN / ResNet
+                    role: 局部卷积归纳偏置 + 残差连接，中小样本工业视觉特征提取主力
+                    alternatives: [ViT 视觉 Transformer, YOLOv8 / v11]
+                  - id: ml-vit
+                    name: ViT 视觉 Transformer
+                    role: 图像分块自注意力全局建模，大规模预训练后迁移表征极强
+                    alternatives: [CNN / ResNet, PatchCore]
+              - id: ml-dl-seq
+                name: 序列与波形网络
+                role: 建模充放电曲线、传感器时序流与长程依赖特征
+                children:
+                  - id: ml-1dcnn
+                    name: 1D-CNN 一维卷积
+                    role: 高效捕捉电压/电流/振动波形中的局部拐点与频域模式
+                    alternatives: [LSTM / GRU, Transformer]
+                  - id: ml-rnn
+                    name: LSTM / GRU
+                    role: 门控循环结构处理变长时序递推状态，小模型轻量部署友好
+                    alternatives: [1D-CNN 一维卷积, Transformer]
+                  - id: ml-transformer
+                    name: Transformer 时序架构
+                    role: 自注意力并行捕获长跨度循环老化与多通道时序耦合关系
+                    alternatives: [1D-CNN 一维卷积, LSTM / GRU]
+
       - id: ml-unsup
         name: 无监督学习
-        role: 无人工标签时发现方案簇群、压缩高维特征并筛查离群样本
+        role: 无人工标签时发现自然簇群、压缩高维流形并筛查离群样本
+        note: "01-机器学习/聚类与降维分析.md"
         children:
           - id: ml-cluster
-            name: 聚类与降维分析
-            role: K-Means / HDBSCAN 自动分群，PCA / UMAP 压缩可视化高维方案
-            note: "01-机器学习/聚类与降维分析.md"
-            alternatives: [K-Means, HDBSCAN, GMM, UMAP]
+            name: 聚类分析
+            role: 按特征相似度自动划分方案簇群、工况模式或批次亚群
+            children:
+              - id: ml-kmeans
+                name: K-Means
+                role: 基于质心欧氏距离的经典划分聚类，快速直观，适合球状均匀簇
+                alternatives: [GMM 高斯混合模型, HDBSCAN]
+              - id: ml-dbscan
+                name: DBSCAN
+                role: 基于固定邻域密度的聚类，能发现任意形状簇并原生标记噪声点
+                alternatives: [HDBSCAN, K-Means]
+              - id: ml-hdbscan
+                name: HDBSCAN
+                role: 层次自适应密度聚类，无需预设簇数 K，对变密度工程数据极稳健
+                alternatives: [DBSCAN, GMM 高斯混合模型]
+              - id: ml-gmm
+                name: GMM 高斯混合模型
+                role: 软概率椭圆簇建模，输出样本归属各簇的后验概率与似然度
+                alternatives: [K-Means, HDBSCAN]
+              - id: ml-hier
+                name: 层次聚类（Agglomerative）
+                role: 输出完整谱系树状图（Dendrogram），适合小样本方案亲缘关系分析
+                alternatives: [HDBSCAN, K-Means]
+
+          - id: ml-dimred
+            name: 降维与流形学习
+            role: 消除高维共线性冗余，或将高维空间投影到 2D/3D 进行结构可视化
+            children:
+              - id: ml-pca
+                name: PCA 主成分分析
+                role: 最大化方差的正交线性投影，可定量查看各主成分方差贡献与载荷
+                alternatives: [UMAP, PLS 偏最小二乘, Autoencoder 自编码器]
+              - id: ml-tsne
+                name: t-SNE
+                role: 保持局部近邻概率分布的非线性降维，适合高维特征 2D 分簇可视化
+                alternatives: [UMAP, PCA 主成分分析]
+              - id: ml-umap
+                name: UMAP
+                role: 基于流形拓扑的快速非线性降维，比 t-SNE 更好保留全局结构且支持新样本投影
+                alternatives: [t-SNE, PCA 主成分分析]
+              - id: ml-ae
+                name: Autoencoder 自编码器
+                role: 神经网络非线性压缩与重构，兼具隐空间表征提取与重构误差异常检测
+                alternatives: [PCA 主成分分析, Isolation Forest 孤立森林]
+
           - id: ml-anom
-            name: 表格异常检测（Isolation Forest / OCSVM）
-            role: 从大批量工艺或测试记录中自动揪出异常批次与测量坏点
-            alternatives: [LOF, Autoencoder, SPC 控制图]
-      - id: ml-xai
-        name: 优化与可解释性
-        role: 把黑盒模型转化为定量因子归因、稳健验证与少轮次自动寻优引擎
+            name: 表格异常检测
+            role: 在大量正常记录中无监督揪出异常工艺批次与测量坏点
+            children:
+              - id: ml-iforest
+                name: Isolation Forest 孤立森林
+                role: 通过随机划分路径长度快速孤立高维稀疏离群点，线性复杂度
+                alternatives: [LOF 局部离群因子, One-Class SVM]
+              - id: ml-ocsvm
+                name: One-Class SVM
+                role: 在核空间包裹正常样本紧致边界，适合中小样本干净基线建模
+                alternatives: [Isolation Forest 孤立森林, LOF 局部离群因子]
+              - id: ml-lof
+                name: LOF 局部离群因子
+                role: 比较样本与近邻局部密度偏差，擅长捕捉多簇分布下的局部异常
+                alternatives: [Isolation Forest 孤立森林, HDBSCAN]
+
+      - id: ml-xai-opt
+        name: 验证、可解释与寻优
+        role: 保障模型评估无泄漏，拆解黑盒因子归因并驱动少轮次参数寻优
+        note: "01-机器学习/SHAP与贝叶斯优化.md"
         children:
-          - id: ml-shap-bo
-            name: SHAP 与贝叶斯优化
-            role: 拆解单因子/多因子交互贡献，并用 Optuna / BoTorch 高效寻参
-            note: "01-机器学习/SHAP与贝叶斯优化.md"
-            alternatives: [Optuna, BoTorch, Permutation Importance, PDP/ICE]
           - id: ml-val
-            name: 验证防泄漏与不平衡处理
-            role: GroupKFold 按批次切分防泄漏，配合 Focal Loss 与阈值标定
-            alternatives: [StratifiedGroupKFold, TimeSeriesSplit, SMOTE]
+            name: 验证与不平衡处理
+            role: 用贴合真实产线/批次边界的切分与阈值策略防虚高指标
+            children:
+              - id: ml-groupkfold
+                name: GroupKFold / 分组交叉验证
+                role: 按配方/批次/电芯编号整组隔离训练与验证集，杜绝同源数据泄漏
+                alternatives: [TimeSeriesSplit 时序切分]
+              - id: ml-tssplit
+                name: TimeSeriesSplit 时序切分
+                role: 严格按时间前后滚动验证，杜绝未来工艺信息穿越到过去
+                alternatives: [GroupKFold / 分组交叉验证]
+              - id: ml-imbalance
+                name: 类别不平衡与阈值标定
+                role: 结合类别权重、Focal Loss 与 PR 曲线工作点标定平衡召回与误报
+                alternatives: [数据闭环与难负样本挖掘]
+
+          - id: ml-xai
+            name: 可解释性（XAI）
+            role: 定量剖析单因子边际效应与多因子交互贡献，反哺工程机理认知
+            children:
+              - id: ml-shap
+                name: SHAP（TreeSHAP / KernelSHAP）
+                role: 基于 Shapley 博弈论的统一局部与全局归因，精准拆解主效应与交互值
+                alternatives: [Permutation Importance, PDP / ICE 偏依赖图]
+              - id: ml-perm
+                name: Permutation Importance
+                role: 随机打乱单列验证特征观测掉分，模型无关且避免树分裂频次偏差
+                alternatives: [SHAP（TreeSHAP / KernelSHAP）]
+              - id: ml-pdp
+                name: PDP / ICE 偏依赖图
+                role: 直观展示单特征或双特征变化对预测均值的边际响应曲线与个体异质性
+                alternatives: [SHAP（TreeSHAP / KernelSHAP）, 响应面法（RSM）]
+
+          - id: ml-hpo
+            name: 超参优化与实验寻优
+            role: 在高成本实验或训练预算下以最少轮次逼近全局最优参数组合
+            children:
+              - id: ml-optuna
+                name: Optuna（TPE 采样）
+                role: 树状帕森估计器驱动的工业级超参搜索框架，原生支持剪枝与条件空间
+                alternatives: [BoTorch（GP 贝叶斯优化）, 多目标帕累托优化]
+              - id: ml-botorch
+                name: BoTorch（GP 贝叶斯优化）
+                role: 基于高斯过程与采集函数（EI/UCB/qEHVI）的极少样本物理实验寻优引擎
+                alternatives: [Optuna（TPE 采样）, GPR 高斯过程回归]
+              - id: ml-pareto
+                name: 多目标帕累托优化（NSGA-II / qEHVI）
+                role: 在能量密度 vs 寿命、检出率 vs 过杀率等冲突目标间求解非支配前沿
+                alternatives: [BoTorch（GP 贝叶斯优化）, 响应面法（RSM）]
+
       - id: ml-sciml
         name: 科学计算 ML（SciML）
-        role: 将偏微分方程与物理守恒约束融入数据建模，增强小样本外推能力
+        role: 将偏微分方程、守恒律与物理先验融入数据模型以增强小样本外推能力
         children:
-          - id: ml-pinn
-            name: 物理信息网络（PhysicsNeMo / DeepXDE）
-            role: 把控制方程与边界条件写入损失函数，实现机理+数据双驱动
-            alternatives: [NVIDIA PhysicsNeMo, DeepXDE, FNO 神经算子]
           - id: ml-surrogate
-            name: 高斯过程代理模型（GPR）
-            role: 小样本下同时输出均值预测与置信方差，是贝叶斯优化的核心底座
-            alternatives: [Kriging, GPyTorch, BoTorch]
+            name: 代理模型
+            role: 用廉价可微统计模型替代昂贵 PDE/有限元仿真加速迭代
+            children:
+              - id: ml-gpr
+                name: GPR 高斯过程回归
+                role: 小样本非参数贝叶斯回归，同时输出预测均值与不确定度置信区间
+                alternatives: [PCE 多项式混沌, BoTorch（GP 贝叶斯优化）]
+              - id: ml-pce
+                name: PCE 多项式混沌展开
+                role: 用正交多项式展开不确定输入，高效计算代理输出与解析 Sobol 指数
+                alternatives: [GPR 高斯过程回归, Sobol 全局敏感性]
+          - id: ml-pinn-fam
+            name: 物理信息建模
+            role: 显式融合机理方程与实验观测数据，弥补纯黑盒外推失效
+            children:
+              - id: ml-pinn
+                name: PINN（PhysicsNeMo / DeepXDE）
+                role: 将控制偏微分方程与边界条件残差写入神经网络损失函数联合求解
+                alternatives: [机理+残差混合建模, PyBaMM 开源电化学框架]
+              - id: ml-hybrid-res
+                name: 机理+残差混合建模
+                role: 机理模型预测宏观基准趋势，GBDT/神经网络仅拟合未建模物理残差
+                alternatives: [PINN（PhysicsNeMo / DeepXDE）, XGBoost]
+          - id: ml-operator
+            name: 神经算子
+            role: 直接学习函数空间到函数空间的映射，实现任意分辨率瞬时场预测
+            children:
+              - id: ml-fno
+                name: FNO 傅里叶神经算子
+                role: 在频域执行全局卷积核积分，秒级预测流场、温度场与电化学场演进
+                alternatives: [DeepONet, PINN（PhysicsNeMo / DeepXDE）]
+              - id: ml-deeponet
+                name: DeepONet
+                role: 分支网编码输入函数 + 主干网编码空间坐标，通用非线性算子逼近器
+                alternatives: [FNO 傅里叶神经算子]
 
   - id: da
     code: "02"
@@ -71,47 +327,149 @@ domains:
     en: Data Analytics & DOE
     color: "#059669"
     folder: "02-大数据分析"
-    summary: 覆盖现代列式数据处理、单因子显著性检验、多因子耦合 DOE 与制造质量统计 SPC。
+    summary: 按「列式工程栈 → 单因子显著性 → 多因子 DOE 与敏感性 → 因果推断」拆解工业数据分析全链路。
     children:
       - id: da-etl
-        name: 数据处理与特征工程
-        role: 将原始实验与产线日志高效洗成干净特征宽表
+        name: 数据工程与过程监控
+        role: 将海量实验与产线日志高效清洗、构造特征宽表并持续监控工艺稳定性
+        note: "02-大数据分析/现代Python数据分析栈.md"
         children:
-          - id: da-stack
-            name: 现代 Python 分析栈与 SPC
-            role: Pandas / Polars / DuckDB 极速清洗聚合，配合 SPC/CPK 过程能力监控
-            note: "02-大数据分析/现代Python数据分析栈.md"
-            alternatives: [Polars, DuckDB, Pandas, Plotly]
+          - id: da-engine
+            name: 列式数据处理引擎
+            role: 按数据体量选择最合适的表格清洗、连接与聚合引擎
+            children:
+              - id: da-pandas
+                name: Pandas
+                role: Python 生态兼容性最全的交互式表格分析库，百万行内原型开发首选
+                alternatives: [Polars, DuckDB]
+              - id: da-polars
+                name: Polars
+                role: Rust 多线程零拷贝列式引擎，支持 Lazy 执行计划，千万行极速 ETL
+                alternatives: [DuckDB, Pandas]
+              - id: da-duckdb
+                name: DuckDB
+                role: 嵌入式进程内 OLAP 分析库，直接用 SQL 毫秒查询本地 Parquet/CSV 文件
+                alternatives: [Polars, Pandas]
           - id: da-feat
-            name: 特征清洗与交叉构造
-            role: 缺失/离群值稳健处理、量纲标准化、物理比值与时序曲线特征提取
-            alternatives: [RobustScaler, tsfresh, Featuretools]
+            name: 特征清洗与工程构造
+            role: 提升原始数据信噪比并提炼贴合物理机理的高信息量派生变量
+            children:
+              - id: da-scaling
+                name: 缺失/离群处理与稳健缩放
+                role: 用 IQR/MAD 剔除传感器尖峰，用 RobustScaler 消除量纲差异
+                alternatives: [Isolation Forest 孤立森林, Pandas]
+              - id: da-tsfeat
+                name: 时序曲线与物理比值构造
+                role: 从充放电或产线曲线提取斜率、积分面积、峰值位置及无量纲物理比值
+                alternatives: [dQ/dV 容量增量分析, tsfresh]
+          - id: da-spc
+            name: 制造质量统计（SPC / CPK）
+            role: 实时区分产线随机波动与系统性漂移，量化工艺能力达标水平
+            children:
+              - id: da-ctrlchart
+                name: SPC 控制图（Xbar-R / EWMA）
+                role: 基于 3σ 界限与判异规则及时捕捉涂布、辊压等工序参数漂移
+                alternatives: [CPK / PPK 过程能力指数]
+              - id: da-cpk
+                name: CPK / PPK 过程能力指数
+                role: 联合衡量工艺均值偏移与离散程度，定量评估公差满足裕度
+                alternatives: [SPC 控制图（Xbar-R / EWMA）]
+
       - id: da-uni
         name: 探索与单因子分析
-        role: 快速筛查单个变量与目标性能的线性/非线性统计关联
+        role: 快速评估单个自变量与目标性能之间的关联强度及组间差异显著性
+        note: "02-大数据分析/单因子关联与统计检验.md"
         children:
-          - id: da-univariate
-            name: 单因子关联与统计检验
-            role: Pearson / Spearman / 互信息 + t 检验 / ANOVA 区分真实效应与噪声
-            note: "02-大数据分析/单因子关联与统计检验.md"
-            alternatives: [Spearman, Mutual Information, Welch t-test, ANOVA]
+          - id: da-corr
+            name: 相关性度量
+            role: 按线性、单调或任意非线性关系选择对应关联指标
+            children:
+              - id: da-pearson
+                name: Pearson 线性相关
+                role: 衡量连续双变量的线性协同强度，对极端离群值敏感
+                alternatives: [Spearman 秩相关, 互信息（Mutual Information）]
+              - id: da-spearman
+                name: Spearman 秩相关
+                role: 基于排序等级评估任意单调关联，对非正态分布与离群点稳健
+                alternatives: [Pearson 线性相关, 互信息（Mutual Information）]
+              - id: da-mi
+                name: 互信息（Mutual Information）
+                role: 信息论非参数指标，能捕捉 U 型、分段等强非线性单因子依赖
+                alternatives: [Spearman 秩相关, SHAP（TreeSHAP / KernelSHAP）]
+          - id: da-test
+            name: 参数与非参数假设检验
+            role: 用 p 值与效应量判断多组实验差异是真实效应还是抽样噪声
+            children:
+              - id: da-welch
+                name: Welch t 检验
+                role: 不要求方差齐性的两组均值差异检验，A/B 工艺改型默认首选
+                alternatives: [Mann-Whitney U 检验, ANOVA 方差分析]
+              - id: da-mwu
+                name: Mann-Whitney U 检验
+                role: 非参数秩和检验，适合小样本或明显偏态分布的两组中位数对比
+                alternatives: [Welch t 检验]
+              - id: da-anova
+                name: ANOVA 方差分析
+                role: 同时检验三组及以上工艺水平是否存在显著均值差异（配合事后检验）
+                alternatives: [Welch t 检验, 正交试验设计]
+              - id: da-fdr
+                name: 多重检验校正（BH-FDR / Bonferroni）
+                role: 一次性筛查几十个特征时控制假阳性率，防止偶然巧合误判显著
+                alternatives: [Welch t 检验, ANOVA 方差分析]
           - id: da-viz
-            name: 统计可视化（Plotly / Seaborn）
-            role: 交互式分布对比、箱线图/小提琴图与相关性热力图诊断
-            alternatives: [Plotly, Seaborn, Altair]
+            name: 统计诊断可视化
+            role: 先看分布再看统计量，避免均值掩盖双峰、截断或离群真相
+            children:
+              - id: da-plotly
+                name: Plotly 交互式图表
+                role: 悬停定位单点批次号与参数细节，适合多维散点与诊断看板
+                alternatives: [Seaborn 统计绘图]
+              - id: da-seaborn
+                name: Seaborn 统计绘图
+                role: 快速绘制箱线图、小提琴图、联合分布与相关性热力图
+                alternatives: [Plotly 交互式图表]
+
       - id: da-multi
         name: 多因子耦合与 DOE
-        role: 定量剖析多参数交互作用并用最少实验覆盖高维设计空间
+        role: 用最少实验点覆盖高维设计空间，定量剖析参数主效应与交互项
+        note: "02-大数据分析/多因子耦合与试验设计DOE.md"
         children:
-          - id: da-doe
-            name: 多因子耦合与试验设计 DOE
-            role: 正交试验 / LHS / 响应面 RSM / Sobol 全局敏感性与 PLS 建模
-            note: "02-大数据分析/多因子耦合与试验设计DOE.md"
-            alternatives: [响应面 RSM, 拉丁超立方 LHS, Sobol SALib, PLS]
+          - id: da-sampling
+            name: 试验设计与空间采样
+            role: 在投料试制或仿真前科学排布参数组合，消除因子间共线性
+            children:
+              - id: da-ortho
+                name: 正交试验与部分因子设计
+                role: 均衡分散排列高维离散参数，用极少组次高效筛出关键主效应
+                alternatives: [拉丁超立方采样（LHS）, 响应面法（RSM）]
+              - id: da-lhs
+                name: 拉丁超立方采样（LHS）
+                role: 在连续高维设计空间实现均匀无重叠分层填充，仿真与代理建模标配
+                alternatives: [正交试验与部分因子设计, BoTorch（GP 贝叶斯优化）]
+          - id: da-resp
+            name: 响应面与全局敏感性
+            role: 拟合多因子二阶交互曲面并定量拆解各变量对方差的贡献占比
+            children:
+              - id: da-rsm
+                name: 响应面法（RSM / CCD / BBD）
+                role: 拟合含交互项与二次项的连续工艺窗口曲面，定位稳健工艺平台
+                alternatives: [Sobol 全局敏感性, GPR 高斯过程回归]
+              - id: da-sobol
+                name: Sobol 全局敏感性（SALib）
+                role: 基于方差分解量化单因子一阶指数 S1 与含交互全阶指数 ST
+                alternatives: [SHAP（TreeSHAP / KernelSHAP）, PCE 多项式混沌展开]
           - id: da-causal
-            name: 混杂控制与因果推断入门
-            role: 从历史观测数据中区分相关与因果，避免混杂因子误导工艺决策
-            alternatives: [DoWhy, EconML, DAG 因果图]
+            name: 混杂控制与因果推断
+            role: 从历史观测产线数据中区分真实因果效应与虚假共变相关
+            children:
+              - id: da-dag
+                name: DAG 因果图与后门准则
+                role: 显式绘制变量因果链条，识别混杂因子与碰撞节点避免错误控制
+                alternatives: [DoWhy / EconML]
+              - id: da-dowhy
+                name: DoWhy / EconML
+                role: 自动化因果识别、倾向评分匹配与异质性处理效应（CATE）估计工具
+                alternatives: [DAG 因果图与后门准则]
 
   - id: cv
     code: "03"
@@ -119,47 +477,147 @@ domains:
     en: Industrial Vision
     color: "#d97706"
     folder: "03-工业视觉与缺陷检测"
-    summary: 从打光成像与传统 CV、像素级缺陷面积量化，到无监督异常检测与低过杀产线部署。
+    summary: 按「光学传统 CV → 有监督检测分割 → 无监督异常检测 → 产线降过杀与边缘部署」逐层落地。
     children:
       - id: cv-classic
         name: 成像与传统 CV
-        role: 稳定光学成像条件并用低算力规则完成定位、裁剪与预处理
+        role: 稳定光学对比度并用确定性低算力算法完成定位、去噪与几何量测
         children:
+          - id: cv-optics
+            name: 工业打光与成像选型
+            role: 通过明场/暗场/同轴/背光匹配表面材质，从源头拉开缺陷信噪比
+            alternatives: [OpenCV 预处理与形态学]
           - id: cv-opencv
-            name: OpenCV / 光学成像预处理
-            role: 打光选型、ROI 定位、滤波去噪、阈值分割与形态学轮廓测量
-            alternatives: [OpenCV, Halcon, scikit-image]
+            name: OpenCV 预处理与形态学
+            role: ROI 对齐裁剪、双边/高斯去噪、自适应阈值与开闭运算轮廓过滤
+            alternatives: [Halcon 工业视觉库, 工业打光与成像选型]
+          - id: cv-halcon
+            name: Halcon 工业视觉库
+            role: 亚像素级卡尺测量、模板匹配与高可靠产线标定商业标杆
+            alternatives: [OpenCV 预处理与形态学]
+
       - id: cv-sup
         name: 有监督检测与分割量化
-        role: 精准定位已知缺陷类别并输出像素级掩码与物理面积严重度
+        role: 精准识别已知缺陷类别并输出像素级掩码与真实物理面积严重度
+        note: "03-工业视觉与缺陷检测/YOLO与分割量化管线.md"
         children:
-          - id: cv-yolo-seg
-            name: YOLO 与像素级分割量化管线
-            role: YOLOv8-11 / U-Net / SAM 结合 SAHI 切片与 Supervision 做微小缺陷面积量化
-            note: "03-工业视觉与缺陷检测/YOLO与分割量化管线.md"
-            alternatives: [YOLOv11, RT-DETR, Mask2Former, Roboflow Supervision]
-          - id: cv-sam
-            name: SAM / SAM2 半自动标注提效
-            role: 交互式点击一键生成像素级缺陷掩码，大幅降低高精度分割标注成本
-            alternatives: [Label Studio, CVAT, GroundingDINO]
+          - id: cv-det
+            name: 目标检测器
+            role: 快速框出缺陷位置与类别，适合高速产线实时定位与计数
+            children:
+              - id: cv-yolo
+                name: YOLOv8 / v11
+                role: 单阶段实时检测与实例分割全能基线，训练部署生态最成熟
+                alternatives: [RT-DETR, SAHI 切片推理]
+              - id: cv-rtdetr
+                name: RT-DETR
+                role: 实时端到端 Transformer 检测器，无需 NMS 后处理，遮挡密集缺陷更稳
+                alternatives: [YOLOv8 / v11]
+          - id: cv-seg
+            name: 语义与实例分割量化
+            role: 精确勾勒不规则瑕疵轮廓并换算为 mm² 面积与长宽比特征
+            children:
+              - id: cv-unet
+                name: U-Net / DeepLabV3+
+                role: 编解码跳跃连接保留高分辨率边缘细节，小样本像素分割经典主力
+                alternatives: [Mask2Former, YOLOv8 / v11]
+              - id: cv-mask2former
+                name: Mask2Former
+                role: 基于掩码注意力的统一分割架构，复杂背景与多尺度微细缺陷精度高
+                alternatives: [U-Net / DeepLabV3+]
+              - id: cv-sahi
+                name: SAHI 切片推理
+                role: 将高分辨率工业大图重叠切块推理再合并，专治极小目标下采样丢失
+                alternatives: [YOLOv8 / v11, Roboflow Supervision]
+              - id: cv-supervision
+                name: Roboflow Supervision
+                role: 统一处理检测/分割掩码后处理、像素面积统计、多边形过滤与可视化叠加
+                alternatives: [SAHI 切片推理, OpenCV 预处理与形态学]
+          - id: cv-label
+            name: 半自动标注提效
+            role: 用视觉基础模型把高昂的像素级手工勾画压缩到点选确认级别
+            children:
+              - id: cv-sam2
+                name: SAM / SAM2
+                role: 点/框提示零样本生成高精度缺陷掩码，极大降低分割标注人力成本
+                alternatives: [GroundingDINO, Label Studio / CVAT]
+              - id: cv-gdino
+                name: GroundingDINO
+                role: 文本提示开放词表定位，与 SAM2 串联实现自动预标注流水线
+                alternatives: [SAM / SAM2]
+              - id: cv-labelstudio
+                name: Label Studio / CVAT
+                role: 团队级图像标注、质检复核与主动学习样本回流管理平台
+                alternatives: [SAM / SAM2]
+
       - id: cv-unsup
         name: 无监督与少样本异常检测
-        role: 仅依赖正常良品图像训练，应对罕见缺陷与未知新形态瑕疵
+        role: 仅用正常良品图像建立表征基准，兜底罕见缺陷与未知新形态瑕疵
+        note: "03-工业视觉与缺陷检测/Anomalib与无监督异常检测.md"
         children:
-          - id: cv-anomalib
-            name: Anomalib 与无监督异常检测
-            role: PatchCore / EfficientAd 输出像素热力图，原生支持 OpenVINO 产线导出
-            note: "03-工业视觉与缺陷检测/Anomalib与无监督异常检测.md"
-            alternatives: [PatchCore, EfficientAd, FastFlow, AdaptCLIP]
+          - id: cv-mem
+            name: 特征记忆库方法
+            role: 存储良品局部补丁特征并在推理时按最近邻距离输出像素热力图
+            children:
+              - id: cv-patchcore
+                name: PatchCore
+                role: 中层特征 + 核心集压缩记忆库，工业异常检测精度标杆与首选基线
+                note: "03-工业视觉与缺陷检测/PatchCore.md"
+                alternatives: [EfficientAd, FastFlow, AdaptCLIP 零少样本检测]
+          - id: cv-distill
+            name: 知识蒸馏与标准化流
+            role: 兼顾毫秒级低延迟推理与高分辨率像素异常定位
+            children:
+              - id: cv-efficientad
+                name: EfficientAd
+                role: 轻量师生网络 + 自编码器结构，毫秒级推理且兼顾结构性与逻辑异常
+                alternatives: [PatchCore, FastFlow]
+              - id: cv-fastflow
+                name: FastFlow
+                role: 2D 标准化流将良品特征映射至正态分布，低概率密度区域即为缺陷
+                alternatives: [PatchCore, EfficientAd]
+          - id: cv-vlm-anom
+            name: 视觉语言少样本异常
+            role: 利用多模态先验在仅数张良品或零样本下快速冷启动新产线
+            children:
+              - id: cv-adaptclip
+                name: AdaptCLIP / WinCLIP
+                role: 基于 CLIP 图文对齐实现零/少样本冷启动检测，快速跨品规泛化
+                alternatives: [PatchCore, GroundingDINO]
+
       - id: cv-deploy
-        name: 产线评估与边缘部署
-        role: 攻克高误报卡点并完成工业相机产线的毫秒级推理加速
+        name: 产线闭环与边缘部署
+        role: 系统性压低过杀率、锁死漏检底线并实现工控机毫秒级稳定吞吐
+        note: "03-工业视觉与缺陷检测/产线过杀漏检与边缘部署.md"
         children:
-          - id: cv-edge
-            name: 产线过杀漏检权衡与边缘部署
-            role: 清洗脏标注 + 难负样本挖掘压低过杀率，导出 ONNX / TensorRT / OpenVINO
-            note: "03-工业视觉与缺陷检测/产线过杀漏检与边缘部署.md"
-            alternatives: [ONNX Runtime, TensorRT, OpenVINO, INT8 量化]
+          - id: cv-loop
+            name: 数据闭环与过杀治理
+            role: 从标注质量、难例回流与多级复判机制压降产线误报
+            children:
+              - id: cv-hardneg
+                name: 脏标注清洗与难负样本挖掘
+                role: 复核边界争议图并定向回流高误报良品图，比换模型更有效降过杀
+                alternatives: [多阶段串联复判策略, 类别不平衡与阈值标定]
+              - id: cv-cascade
+                name: 多阶段串联复判策略
+                role: 粗检保 0 漏检 + 细分类器/几何面积规则二次过滤假阳性噪声
+                alternatives: [脏标注清洗与难负样本挖掘, Roboflow Supervision]
+          - id: cv-runtime
+            name: 推理引擎与量化加速
+            role: 将 PyTorch 模型转为硬件专属执行图，满足产线节拍时延要求
+            children:
+              - id: cv-onnx
+                name: ONNX Runtime
+                role: 跨平台统一中间图标准与通用 CPU/GPU 推理后端，验证导出一致性必经站
+                alternatives: [TensorRT, OpenVINO]
+              - id: cv-trt
+                name: TensorRT（NVIDIA GPU）
+                role: 算子融合 + FP16/INT8 校准，NVIDIA 工控显卡与 Jetson 极致吞吐引擎
+                alternatives: [ONNX Runtime, OpenVINO]
+              - id: cv-openvino
+                name: OpenVINO（Intel CPU / iGPU）
+                role: Intel 工业主机无独显场景首选加速引擎，与 Anomalib 原生无缝衔接
+                alternatives: [ONNX Runtime, TensorRT]
 
   - id: battery
     code: "04"
@@ -167,60 +625,182 @@ domains:
     en: Lithium-Ion Battery
     color: "#7c3aed"
     folder: "04-动力电池与锂电工程"
-    summary: 涵盖电化学机理、通用电芯设计参数、极片制造工艺、无损老化诊断与 PyBaMM 融合仿真。
+    summary: 按「材料与副反应机理 → 电芯设计与前段工艺 → 无损表征与老化诊断 → 电化学仿真与融合」逐层展开。
     children:
       - id: bat-chem
         name: 电化学基础与材料体系
-        role: 理解正负极/电解液/隔膜体系与嵌脱锂、SEI、极化及析锂机理
+        role: 掌握正负极/电解液/隔膜核心权衡以及极化、SEI 与析锂副反应机理
         children:
-          - id: bat-materials
-            name: 四大主材与核心副反应机理
-            role: LFP/NCM、石墨/硅碳体系权衡，以及欧姆/电化学/浓差极化与析锂边界
-            alternatives: [LFP, 高镍 NCM, 硅碳负极, 固态电解质]
+          - id: bat-mat
+            name: 四大主材体系
+            role: 决定电芯能量密度、倍率、安全窗口与成本的底层化学体系
+            children:
+              - id: bat-cathode
+                name: 正极体系（LFP / 高镍 NCM）
+                role: LFP 强安全长循环低成本，高镍 NCM 强能量密度但热稳定窗口更窄
+                alternatives: [负极体系（石墨 / 硅碳）, 电解液与隔膜]
+              - id: bat-anode
+                name: 负极体系（石墨 / 硅碳）
+                role: 人造石墨平台稳膨胀小，掺硅提升克容量但面临体积膨胀与首效挑战
+                alternatives: [正极体系（LFP / 高镍 NCM）]
+              - id: bat-elec-sep
+                name: 电解液与隔膜
+                role: 离子输运通道与电子绝缘安全屏障，添加剂主导 SEI 界面稳定性
+                alternatives: [正极体系（LFP / 高镍 NCM）, 负极体系（石墨 / 硅碳）]
+          - id: bat-mech
+            name: 核心极化与副反应机理
+            role: 解释快充压降、低温功率衰减与容量不可逆损失的物理本源
+            children:
+              - id: bat-pol
+                name: 三大极化（欧姆 / 活化 / 浓差）
+                role: 分别对应接触导电电阻、界面电荷转移阻力与固液相锂离子扩散受限
+                alternatives: [EIS 电化学阻抗谱, HPPC 脉冲内阻测试]
+              - id: bat-sei-plating
+                name: SEI 生长与负极析锂
+                role: 高温/长期循环消耗活性锂增厚 SEI，低温快充负极电位 <0V 诱发析锂与安全风险
+                alternatives: [LLI 活性锂损失, dQ/dV 容量增量分析]
+
       - id: bat-design
-        name: 电芯设计与极片工艺
-        role: 建立结构设计变量、前段极片制造缺陷与电芯性能之间的物理语义
+        name: 电芯设计与前段工艺
+        role: 建立结构设计参数、前段极片制造缺陷与宏观电性能之间的工程语义
+        note: "04-动力电池与锂电工程/电芯设计与核心工艺参数.md"
         children:
-          - id: bat-params
-            name: 电芯设计与核心工艺参数
-            role: N/P 比、面密度、压实密度与孔隙率权衡，及前段极片典型表面缺陷
-            note: "04-动力电池与锂电工程/电芯设计与核心工艺参数.md"
-            alternatives: [卷绕工艺, 叠片工艺, 涂布与辊压]
+          - id: bat-struct
+            name: 核心电芯设计参数
+            role: 在能量密度、快充动力学、循环寿命与安全边界之间进行强耦合权衡
+            children:
+              - id: bat-np
+                name: N/P 比（负极/正极面容量比）
+                role: 防负极析锂的核心安全余量，过高损失能量密度、过低触发析锂失效
+                alternatives: [涂布面密度, 压实密度与孔隙率]
+              - id: bat-loading
+                name: 涂布面密度（mg/cm²）
+                role: 决定极片厚度与能量密度，过厚增加离子液相扩散路径与弯折风险
+                alternatives: [N/P 比（负极/正极面容量比）, 压实密度与孔隙率]
+              - id: bat-compaction
+                name: 压实密度与孔隙率
+                role: 平衡体积能量密度、电子接触与电解液浸润润湿动力学的关键耦合对
+                alternatives: [涂布面密度, 辊压工艺]
+          - id: bat-proc
+            name: 前段极片制造工序
+            role: 将粉体浆料转化为高一致性极片，是电芯良率与内阻一致性的源头
+            children:
+              - id: bat-coating
+                name: 搅拌与涂布工艺
+                role: 控浆料分散流变与面密度横纵向均一性，决定极片厚度基线
+                alternatives: [辊压工艺, 极片表面典型缺陷]
+              - id: bat-calender
+                name: 辊压与分切工艺
+                role: 压实极片至目标孔隙率并分切成型，直接影响回弹、毛刺与极片平整度
+                alternatives: [搅拌与涂布工艺, 压实密度与孔隙率]
+              - id: bat-assembly
+                name: 卷绕与叠片装配
+                role: 决定电芯内部空间利用率、拐角应力分布及极耳散热路径
+                alternatives: [辊压与分切工艺]
+              - id: bat-defects
+                name: 极片表面典型缺陷
+                role: 露箔、暗斑、划痕、颗粒、褶皱、涂布边界毛刺等视觉检测核心目标
+                alternatives: [YOLOv8 / v11, PatchCore]
+
       - id: bat-diag
-        name: 性能表征与老化诊断
-        role: 从电化学曲线无损拆解内阻增长来源与容量衰减模式
+        name: 电化学表征与老化诊断
+        role: 通过无损测试曲线拆解内阻增长来源与内部退化模式
+        note: "04-动力电池与锂电工程/电化学表征与老化诊断.md"
         children:
-          - id: bat-eis
-            name: 电化学表征与老化诊断
-            role: 通过 dQ/dV、EIS 阻抗谱与 HPPC 区分 LLI、LAM 与内阻增长
-            note: "04-动力电池与锂电工程/电化学表征与老化诊断.md"
-            alternatives: [dQ/dV, EIS 阻抗谱, HPPC, 弛豫电压分析]
+          - id: bat-tests
+            name: 无损电化学表征手段
+            role: 从时域、频域与微分电压视角透视电芯内部动力学状态
+            children:
+              - id: bat-dqdv
+                name: dQ/dV 容量增量分析
+                role: 将平缓充放电平台转化为相变特征峰，峰值位移与面积直指 LLI/LAM
+                alternatives: [EIS 电化学阻抗谱, 弛豫电压分析（RVA）]
+              - id: bat-eis-spec
+                name: EIS 电化学阻抗谱
+                role: 扫频交流微扰分离欧姆 R0、SEI 膜、电荷转移 Rct 与固相 Warburg 扩散
+                note: "04-动力电池与锂电工程/EIS电化学阻抗谱.md"
+                alternatives: [HPPC 脉冲内阻测试, dQ/dV 容量增量分析]
+              - id: bat-hppc
+                name: HPPC 脉冲内阻测试
+                role: 充放电脉冲测算不同 SOC 下的直流内阻 DCIR 与功率能力边界
+                alternatives: [EIS 电化学阻抗谱]
+              - id: bat-rva
+                name: 弛豫电压分析（RVA）
+                role: 静置弛豫期电压回弹曲线蕴含极化与析锂回嵌信号，实车工况友好
+                alternatives: [dQ/dV 容量增量分析, EIS 电化学阻抗谱]
+          - id: bat-aging
+            name: 三大老化衰减模式
+            role: 将宏观容量/功率衰减归因到清晰的物理退化机制
+            children:
+              - id: bat-lli
+                name: LLI 活性锂损失
+                role: SEI 持续修复、副反应与析锂消耗可循环锂离子，是常温循环主因之一
+                alternatives: [LAM 活性物质损失, 内阻与导电损失（CL）]
+              - id: bat-lam
+                name: LAM 活性物质损失
+                role: 颗粒微裂纹、粘结剂失效或集流体剥离导致可用嵌锂位点减少
+                alternatives: [LLI 活性锂损失]
+              - id: bat-cl
+                name: 内阻与导电损失（CL）
+                role: 电解液干涸、导电网络断裂与界面膜增厚导致极化飙升提前触达截止电压
+                alternatives: [LLI 活性锂损失, EIS 电化学阻抗谱]
+
       - id: bat-sim
         name: 物理仿真与数据融合
-        role: 结合开源电化学偏微分方程模型与机器学习代理提升研发效率
+        role: 结合电化学机理模型与机器学习代理提升设计仿真与寿命预测效率
+        note: "04-动力电池与锂电工程/PyBaMM与机理数据融合建模.md"
         children:
-          - id: bat-pybamm
-            name: PyBaMM 与机理数据融合建模
-            role: Python 求解 SPM/DFN/EIS 模型，并与代理模型/残差学习/PINN 融合
-            note: "04-动力电池与锂电工程/PyBaMM与机理数据融合建模.md"
-            alternatives: [COMSOL, PhysicsNeMo, DeepXDE, GPR 代理]
+          - id: bat-ecm
+            name: 等效电路模型（ECM）
+            role: 用电阻-电容 RC 网络拟合端电压动态，算力极低，是 BMS 在线估算主力
+            alternatives: [SPM 单粒子模型, DFN 伪二维模型（P2D）]
+          - id: bat-pde
+            name: 电化学机理 PDE 模型
+            role: 从 Fick 扩散、Butler-Volmer 动力学与电荷守恒方程出发正向仿真
+            children:
+              - id: bat-spm
+                name: SPM 单粒子模型
+                role: 忽略液相浓差梯度的简化球形扩散模型，求解极快，适合低倍率与控制嵌入
+                alternatives: [DFN 伪二维模型（P2D）, 等效电路模型（ECM）]
+              - id: bat-dfn
+                name: DFN 伪二维模型（P2D）
+                role: 完整耦合固液相扩散与电势分布的经典多孔电极标杆模型，高倍率精准
+                alternatives: [SPM 单粒子模型, PyBaMM 开源电化学框架]
+          - id: bat-tools
+            name: 仿真软件与融合范式
+            role: 连接开源求解器、商业多物理场工具与数据驱动代理加速
+            children:
+              - id: bat-pybamm
+                name: PyBaMM 开源电化学框架
+                role: Python 模块化求解 SPM/DFN/热耦合/EIS/老化模型，完美对接 ML 批量采样
+                alternatives: [COMSOL 多物理场仿真, 机理+残差混合建模]
+              - id: bat-comsol
+                name: COMSOL 多物理场仿真
+                role: 强于三维几何热-力-电耦合与异形结构场分析的工业级有限元商业平台
+                alternatives: [PyBaMM 开源电化学框架, FNO 傅里叶神经算子]
 
 crossLinks:
-  - from: bat-params
-    to: da-doe
-    label: "设计参数强耦合 → 多因子 DOE 与 PLS 拆解"
-  - from: bat-params
-    to: cv-yolo-seg
-    label: "极片表面缺陷 → 分割掩码与面积量化"
-  - from: cv-yolo-seg
-    to: da-univariate
-    label: "缺陷面积特征 → 单因子与性能关联分析"
-  - from: bat-eis
-    to: ml-gbdt
-    label: "dQ/dV & EIS 物理特征 → SOH/RUL 树模型预测"
+  - from: bat-compaction
+    to: da-rsm
+    label: "压实密度/孔隙率/面密度强耦合 → 响应面 RSM 寻优工艺窗口"
+  - from: bat-defects
+    to: cv-yolo
+    label: "极片露箔/暗斑/划痕 → YOLO/分割掩码与像素面积量化"
+  - from: bat-defects
+    to: cv-patchcore
+    label: "罕见与未知极片瑕疵 → PatchCore 仅用良品无监督兜底"
+  - from: cv-supervision
+    to: da-mi
+    label: "缺陷面积与密度特征 → 互信息/单因子显著性关联电芯性能"
+  - from: bat-eis-spec
+    to: ml-xgboost
+    label: "EIS 阻抗谱与 dQ/dV 物理特征 → XGBoost 预测 SOH/RUL"
   - from: bat-pybamm
     to: ml-pinn
-    label: "DFN 电化学机理 → PINN 与代理模型融合"
-  - from: da-doe
-    to: ml-shap-bo
-    label: "DOE 采样与耦合挖掘 → SHAP 交互与贝叶斯寻优"
+    label: "DFN 电化学控制方程 → PINN 与机理残差融合建模"
+  - from: da-lhs
+    to: ml-botorch
+    label: "LHS 初始空间采样 → BoTorch 高斯过程少样本贝叶斯寻优"
+  - from: da-sobol
+    to: ml-shap
+    label: "机理仿真 Sobol 敏感性 ↔ 数据模型 SHAP 交互归因交叉印证"

@@ -274,17 +274,38 @@ function build() {
     })
   }
 
-  // First pass: register all tree nodes + build note lookup map for wikilinks
+  // First pass: register all tree nodes + build lookup maps for wikilinks & alternatives
   const noteLookup = new Map()
+  const nameLookup = new Map()
   const attachedNotes = new Set()
   const flatNodes = []
 
-  function registerNode(node, domain, parentPath) {
+  function registerNameKeys(label, nodeId) {
+    if (!label) return
+    const clean = String(label).trim()
+    if (!clean) return
+    const low = clean.toLowerCase()
+    if (!nameLookup.has(low)) nameLookup.set(low, nodeId)
+    // Also index prefix before Chinese/English parentheses, e.g. "Ridge 岭回归（L2）" -> "ridge 岭回归"
+    const beforeParen = clean.replace(/[（(][^）)]*[）)]/g, "").trim().toLowerCase()
+    if (beforeParen && !nameLookup.has(beforeParen)) nameLookup.set(beforeParen, nodeId)
+    // Index leading ASCII/English token if followed by Chinese, e.g. "XGBoost" or "Random Forest"
+    const enPrefix = clean.match(/^([A-Za-z0-9][A-Za-z0-9\s.+\/-]{1,28}?)(?:\s*[\u4e00-\u9fa5（(]|$)/)
+    if (enPrefix) {
+      const token = enPrefix[1].trim().toLowerCase()
+      if (token.length >= 2 && !nameLookup.has(token)) nameLookup.set(token, nodeId)
+    }
+  }
+
+  function registerNode(node, domain, parentPath, depth) {
     const breadcrumb = [...parentPath, node.name]
     node.domainId = domain.id
     node.domainName = domain.name
     node.domainColor = domain.color
     node.breadcrumb = breadcrumb
+    node.depth = depth
+
+    registerNameKeys(node.name, node.id)
 
     if (node.note && parsedNotes.has(node.note)) {
       attachedNotes.add(node.note)
@@ -292,12 +313,15 @@ function build() {
       noteLookup.set(node.note, node.id)
       noteLookup.set(node.note.replace(/\.md$/, ""), node.id)
       noteLookup.set(n.stem, node.id)
-      if (n.frontmatter.title) noteLookup.set(n.frontmatter.title, node.id)
+      if (n.frontmatter.title) {
+        noteLookup.set(n.frontmatter.title, node.id)
+        registerNameKeys(n.frontmatter.title, node.id)
+      }
     }
 
     flatNodes.push(node)
     for (const child of node.children || []) {
-      registerNode(child, domain, breadcrumb)
+      registerNode(child, domain, breadcrumb, depth + 1)
     }
   }
 
@@ -306,11 +330,12 @@ function build() {
     noteLookup.set(`${domain.folder}/index`, rootId)
     noteLookup.set(`${domain.folder}/index.md`, rootId)
     for (const child of domain.children || []) {
-      registerNode(child, domain, [domain.name])
+      registerNode(child, domain, [domain.name], 1)
     }
   }
 
   // Auto-attach any extra Obsidian .md notes not explicitly listed in atlas-tree.yaml
+  // Supports multi-level branch paths like "监督学习/树模型与集成学习/GBDT 梯度提升"
   for (const [relPath, note] of parsedNotes.entries()) {
     if (attachedNotes.has(relPath)) continue
     if (relPath === "index.md" || relPath.endsWith("/index.md")) continue
@@ -319,19 +344,37 @@ function build() {
       (d) => relPath.startsWith(`${d.folder}/`) || (fm.domain && d.name.includes(fm.domain))
     )
     if (!domain) continue
-    const autoId = `auto-${Buffer.from(relPath).toString("hex").slice(0, 10)}`
-    const branchName = (fm.branch || "扩展笔记").split("/")[0].trim()
-    let branchNode = (domain.children || []).find((b) => b.name === branchName)
-    if (!branchNode) {
-      branchNode = {
-        id: `branch-${domain.id}-${Buffer.from(branchName).toString("hex").slice(0, 8)}`,
-        name: branchName,
-        role: `${domain.name}扩展主题`,
-        children: [],
+
+    const segments = String(fm.branch || "扩展笔记")
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean)
+
+    let parentContainer = domain
+    let curPath = [domain.name]
+    let curDepth = 0
+
+    for (const seg of segments) {
+      parentContainer.children = parentContainer.children || []
+      let found = parentContainer.children.find(
+        (b) => b.name === seg || b.name.includes(seg) || seg.includes(b.name)
+      )
+      if (!found) {
+        found = {
+          id: `branch-${domain.id}-${Buffer.from(`${curPath.join("/")}/${seg}`).toString("hex").slice(0, 8)}`,
+          name: seg,
+          role: `${domain.name}扩展主题`,
+          children: [],
+        }
+        parentContainer.children.push(found)
+        registerNode(found, domain, curPath, curDepth + 1)
       }
-      domain.children.push(branchNode)
-      registerNode(branchNode, domain, [domain.name])
+      curPath = [...curPath, found.name]
+      curDepth += 1
+      parentContainer = found
     }
+
+    const autoId = `auto-${Buffer.from(relPath).toString("hex").slice(0, 10)}`
     const leaf = {
       id: autoId,
       name: fm.title || note.stem,
@@ -340,12 +383,44 @@ function build() {
       alternatives: Array.isArray(fm.alternatives) ? fm.alternatives : [],
       tags: Array.isArray(fm.tags) ? fm.tags : [],
     }
-    branchNode.children = branchNode.children || []
-    branchNode.children.push(leaf)
-    registerNode(leaf, domain, [domain.name, branchNode.name])
+    parentContainer.children = parentContainer.children || []
+    parentContainer.children.push(leaf)
+    registerNode(leaf, domain, curPath, curDepth + 1)
   }
 
-  // Second pass: render Markdown HTML & extract wikilink cross-references
+  // Compute isLeaf & descendant leafCount bottom-up
+  function computeMetrics(node) {
+    const children = node.children || []
+    if (children.length === 0) {
+      node.isLeaf = true
+      node.leafCount = 1
+      return 1
+    }
+    node.isLeaf = false
+    let sum = 0
+    for (const c of children) sum += computeMetrics(c)
+    node.leafCount = sum
+    return sum
+  }
+  for (const domain of treeSpec.domains) {
+    for (const child of domain.children || []) computeMetrics(child)
+  }
+
+  function resolveAltTarget(label, selfId) {
+    const clean = String(label || "").trim()
+    if (!clean) return null
+    const low = clean.toLowerCase()
+    const beforeParen = clean.replace(/[（(][^）)]*[）)]/g, "").trim().toLowerCase()
+    const candidates = [
+      nameLookup.get(low),
+      nameLookup.get(beforeParen),
+      noteLookup.get(clean),
+    ].filter(Boolean)
+    const hit = candidates.find((id) => id !== selfId && !id.startsWith("domain-"))
+    return hit || null
+  }
+
+  // Second pass: render Markdown HTML, resolve alternatives & extract wikilink cross-references
   const nodesById = {}
   for (const node of flatNodes) {
     let html = ""
@@ -382,12 +457,31 @@ function build() {
     node.hasNote = hasNote
     node.tags = tags
     node.alternatives = alternatives
+    node.resolvedAlternatives = alternatives.map((label) => ({
+      label,
+      nodeId: resolveAltTarget(label, node.id),
+    }))
     node.branch = branch
     node.sourcePath = sourcePath
     node.html = html
     node.outgoingLinks = outgoingLinks
     nodesById[node.id] = node
   }
+
+  // Validate crossLinks
+  const validCrossLinks = []
+  for (const cl of treeSpec.crossLinks || []) {
+    if (!nodesById[cl.from] || !nodesById[cl.to]) {
+      console.warn(`WARN: Broken crossLink skipped (${cl.from} -> ${cl.to})`)
+      continue
+    }
+    validCrossLinks.push(cl)
+  }
+
+  const leafNodes = flatNodes.filter((n) => n.isLeaf)
+  const noteCards = flatNodes.filter((n) => n.hasNote)
+  const overviewCards = noteCards.filter((n) => !n.isLeaf)
+  const atomicCards = noteCards.filter((n) => n.isLeaf)
 
   const payload = {
     title: treeSpec.title,
@@ -396,11 +490,14 @@ function build() {
     stats: {
       domains: treeSpec.domains.length,
       totalNodes: flatNodes.length,
-      noteCards: flatNodes.filter((n) => n.hasNote).length,
-      crossLinks: (treeSpec.crossLinks || []).length,
+      leafNodes: leafNodes.length,
+      noteCards: noteCards.length,
+      overviewCards: overviewCards.length,
+      atomicCards: atomicCards.length,
+      crossLinks: validCrossLinks.length,
     },
     domains: treeSpec.domains,
-    crossLinks: treeSpec.crossLinks || [],
+    crossLinks: validCrossLinks,
   }
 
   fs.rmSync(DIST_DIR, { recursive: true, force: true })
@@ -416,7 +513,7 @@ function build() {
   }
 
   console.log(
-    `Built ALUSI ATLAS -> dist/ (${payload.stats.domains} domains, ${payload.stats.totalNodes} nodes, ${payload.stats.noteCards} deep note cards)`
+    `Built ALUSI ATLAS -> dist/ (${payload.stats.domains} domains, ${payload.stats.totalNodes} nodes / ${payload.stats.leafNodes} leaves, ${payload.stats.noteCards} cards [${payload.stats.overviewCards} overview + ${payload.stats.atomicCards} atomic], ${payload.stats.crossLinks} crossLinks)`
   )
 }
 
